@@ -1,0 +1,41 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="empty">加载中...</view>
+  <view wx:elif="{{rows.length === 0}}" class="empty">暂无统计数据</view>
+
+  <block wx:else>
+    <view style="font-size:24rpx;color:#909399;margin-bottom:16rpx;">统计日期：{{date}}</view>
+
+    <view class="card" style="padding:0;overflow:hidden;">
+      <scroll-view scroll-x="true" style="width:100%;">
+        <view class="stats-table">
+          <view class="stats-header">
+            <text class="stats-cell cell-name">责任人</text>
+            <text class="stats-cell cell-num">下达</text>
+            <text class="stats-cell cell-num">完成</text>
+            <text class="stats-cell cell-num">进行中</text>
+            <text class="stats-cell cell-num">逾期</text>
+            <text class="stats-cell cell-num">已关闭</text>
+          </view>
+
+          <view class="stats-row" wx:for="{{rows}}" wx:key="assignee">
+            <text class="stats-cell cell-name">{{item.assignee}}</text>
+            <text class="stats-cell cell-num">{{item.total}}</text>
+            <text class="stats-cell cell-num text-done">{{item.done}}</text>
+            <text class="stats-cell cell-num text-pending">{{item.pending}}</text>
+            <text class="stats-cell cell-num {{item.overdue > 0 ? 'text-overdue' : ''}}">{{item.overdue}}</text>
+            <text class="stats-cell cell-num text-cancelled">{{item.cancelled}}</text>
+          </view>
+
+          <view class="stats-row stats-summary" wx:if="{{summary}}">
+            <text class="stats-cell cell-name">{{summary.assignee}}</text>
+            <text class="stats-cell cell-num">{{summary.total}}</text>
+            <text class="stats-cell cell-num text-done">{{summary.done}}</text>
+            <text class="stats-cell cell-num text-pending">{{summary.pending}}</text>
+            <text class="stats-cell cell-num {{summary.overdue > 0 ? 'text-overdue' : ''}}">{{summary.overdue}}</text>
+            <text class="stats-cell cell-num text-cancelled">{{summary.cancelled}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+  </block>
+</view>

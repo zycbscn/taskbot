@@ -1,0 +1,55 @@
+.stats-table {
+  width: 100%;
+  min-width: 600rpx;
+}
+
+.stats-header {
+  display: flex;
+  background: #f5f7fa;
+  border-bottom: 2rpx solid #ebeef5;
+}
+
+.stats-header .stats-cell {
+  font-size: 24rpx;
+  color: #909399;
+  font-weight: 600;
+}
+
+.stats-row {
+  display: flex;
+  border-bottom: 1rpx solid #f2f3f5;
+}
+
+.stats-row:last-child {
+  border-bottom: none;
+}
+
+.stats-cell {
+  padding: 16rpx 12rpx;
+  font-size: 26rpx;
+  color: #303133;
+  text-align: center;
+}
+
+.cell-name {
+  flex: 2;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cell-num {
+  flex: 1;
+  text-align: center;
+}
+
+.stats-summary {
+  background: #f0f9eb;
+  font-weight: 600;
+}
+
+.text-done { color: #67c23a; }
+.text-pending { color: #409eff; }
+.text-overdue { color: #f56c6c; font-weight: 600; }
+.text-cancelled { color: #909399; }

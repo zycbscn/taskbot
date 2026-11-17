@@ -1,0 +1,19 @@
+<service>
+  <id>TaskBot</id>
+  <name>微信任务机器人</name>
+  <description>企业微信智能机器人：任务收集、定时通报、Web 管理后台（端口 8000）</description>
+  <executable>C:\Users\zycbs\Documents\Zhanlu\2026-08-28\a6ply4jdaf\.venv\Scripts\python.exe</executable>
+  <arguments>main.py</arguments>
+  <workingdirectory>C:\Users\zycbs\Documents\Zhanlu\2026-08-28\a6ply4jdaf</workingdirectory>
+  <logpath>C:\Users\zycbs\Documents\Zhanlu\2026-08-28\a6ply4jdaf\service\logs</logpath>
+  <log mode="roll-by-time">
+    <pattern>yyyyMMdd</pattern>
+  </log>
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+  <startmode>Automatic</startmode>
+  <env name="PYTHONIOENCODING" value="utf-8"/>
+  <env name="PYTHONUTF8" value="1"/>
+</service>

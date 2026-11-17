@@ -1,0 +1,38 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">新建任务</view>
+
+    <view class="form-group">
+      <text class="form-label">任务内容 *</text>
+      <textarea class="form-textarea" placeholder="请输入任务内容" value="{{title}}" bindinput="onTitleInput" maxlength="200"></textarea>
+    </view>
+
+    <view class="form-group">
+      <text class="form-label">任务来源</text>
+      <input class="form-input" placeholder="如：部门周会" value="{{source}}" bindinput="onSourceInput" />
+    </view>
+
+    <view class="form-group">
+      <text class="form-label">分项模块</text>
+      <input class="form-input" placeholder="如：前端开发" value="{{category}}" bindinput="onCategoryInput" />
+    </view>
+
+    <view class="form-group">
+      <text class="form-label">截止日期</text>
+      <picker mode="date" value="{{due_date}}" bindchange="onDueDateChange">
+        <view class="form-input" style="display:flex;align-items:center;color:{{due_date ? '#303133' : '#c0c4cc'}}">
+          {{due_date || '请选择截止日期'}}
+        </view>
+      </picker>
+    </view>
+
+    <block wx:for="{{fields}}" wx:key="key">
+      <view class="form-group">
+        <text class="form-label">{{item.label}}{{item.required ? ' *' : ''}}</text>
+        <input class="form-input" placeholder="请输入{{item.label}}" value="{{extraValues[item.key] || ''}}" bindinput="onExtraInput" data-key="{{item.key}}" />
+      </view>
+    </block>
+
+    <button class="btn-primary" style="width:100%;margin-top:32rpx;" bindtap="onSubmit">创建任务</button>
+  </view>
+</view>

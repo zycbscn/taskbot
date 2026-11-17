@@ -1,0 +1,29 @@
+.field-row {
+  display: flex;
+  align-items: flex-start;
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid #f2f3f5;
+}
+
+.field-row:last-child {
+  border-bottom: none;
+}
+
+.field-label {
+  width: 160rpx;
+  font-size: 26rpx;
+  color: #909399;
+  flex-shrink: 0;
+  padding-top: 4rpx;
+}
+
+.field-value {
+  flex: 1;
+  font-size: 28rpx;
+  color: #303133;
+  word-break: break-all;
+}
+
+.field-edit {
+  flex: 1;
+}

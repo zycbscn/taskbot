@@ -1,0 +1,11 @@
+lark-oapi>=1.4
+apscheduler>=3.10
+python-dotenv>=1.0
+SQLAlchemy>=2.0
+fastapi>=0.110
+uvicorn[standard]>=0.29
+openpyxl>=3.1
+Pillow>=10.0
+dingtalk-stream>=0.24
+alibabacloud-dingtalk>=2.2
+pycryptodome>=3.19

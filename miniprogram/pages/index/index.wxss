@@ -1,0 +1,29 @@
+.nav-bar {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  border-bottom: 2rpx solid #e4e7ed;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.nav-link {
+  padding: 20rpx 24rpx;
+  font-size: 26rpx;
+  color: #409eff;
+  white-space: nowrap;
+}
+
+.task-card {
+  background: #fff;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+  box-shadow: 0 2rpx 8rpx rgba(0,0,0,0.06);
+}
+
+.subscribe-card {
+  margin-bottom: 20rpx;
+  border: 2rpx solid #e4e7ed;
+}

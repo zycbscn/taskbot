@@ -1,0 +1,68 @@
+<view class="nav-bar">
+  <view class="tabs" style="flex:1;">
+    <view class="tab {{currentTab === 'pending' ? 'active' : ''}}" bindtap="switchTab" data-tab="pending">进行中</view>
+    <view class="tab {{currentTab === 'done' ? 'active' : ''}}" bindtap="switchTab" data-tab="done">已完成</view>
+    <view class="tab {{currentTab === 'cancelled' ? 'active' : ''}}" bindtap="switchTab" data-tab="cancelled">已关闭</view>
+  </view>
+  <view class="nav-link" bindtap="goStatistics">统计</view>
+</view>
+
+<view class="container">
+  <view class="card subscribe-card" wx:if="{{!subscribed}}">
+    <view style="display:flex;align-items:center;justify-content:space-between;">
+      <view>
+        <view style="font-size:28rpx;font-weight:600;color:#303133;">📬 订阅任务通报</view>
+        <view style="font-size:22rpx;color:#909399;margin-top:4rpx;">接收每日通报、逾期提醒等通知</view>
+      </view>
+      <button class="btn-primary" style="font-size:24rpx;padding:12rpx 24rpx;" bindtap="onSubscribe">订阅</button>
+    </view>
+  </view>
+
+  <view class="card subscribe-card" wx:if="{{subscribed}}" style="background:#f0f9eb;">
+    <view style="display:flex;align-items:center;justify-content:space-between;">
+      <view>
+        <view style="font-size:28rpx;font-weight:600;color:#67c23a;">✅ 已订阅通报</view>
+        <view style="font-size:22rpx;color:#909399;margin-top:4rpx;">每日通报、逾期提醒将推送到微信</view>
+      </view>
+      <button class="btn-plain" style="font-size:24rpx;padding:12rpx 24rpx;" bindtap="onSubscribe">续订</button>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="empty">加载中...</view>
+  <view wx:elif="{{tasks.length === 0}}" class="empty">暂无任务</view>
+
+  <view wx:for="{{tasks}}" wx:key="_id" class="card" bindtap="goDetail" data-id="{{item._id}}">
+    <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12rpx;">
+      <view style="font-size:30rpx;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+        #{{item.id}} {{item.title}}
+      </view>
+      <view class="badge badge-{{item.status}}">
+        {{item.status === 'pending' ? '进行中' : item.status === 'done' ? '已完成' : '已关闭'}}
+      </view>
+    </view>
+
+    <view style="font-size:24rpx;color:#909399;margin-bottom:8rpx;">
+      <text wx:if="{{item.source}}">来源：{{item.source}}</text>
+      <text wx:if="{{item.due_date}}"> 截止：{{item.due_date}}</text>
+    </view>
+
+    <view style="font-size:24rpx;color:#909399;">
+      <text>任务ID：{{item.task_code}}</text>
+      <text wx:if="{{item.created_at}}"> 创建：{{item.created_at}}</text>
+    </view>
+
+    <view wx:if="{{currentTab === 'pending'}}" style="display:flex;gap:16rpx;margin-top:16rpx;" catchtap="">
+      <button class="btn-primary" style="flex:1;font-size:24rpx;padding:12rpx 0;" catchtap="onMarkDone" data-id="{{item._id}}" data-title="{{item.title}}">完成</button>
+      <button class="btn-plain" style="flex:1;font-size:24rpx;padding:12rpx 0;" catchtap="onMarkCancel" data-id="{{item._id}}" data-title="{{item.title}}">关闭</button>
+      <button class="btn-danger" style="flex:1;font-size:24rpx;padding:12rpx 0;" catchtap="onDelete" data-id="{{item._id}}" data-title="{{item.title}}">删除</button>
+    </view>
+
+    <view wx:if="{{currentTab !== 'pending'}}" style="display:flex;gap:16rpx;margin-top:16rpx;" catchtap="">
+      <button class="btn-danger" style="flex:1;font-size:24rpx;padding:12rpx 0;" catchtap="onDelete" data-id="{{item._id}}" data-title="{{item.title}}">删除</button>
+    </view>
+  </view>
+
+  <view style="position:fixed;right:40rpx;bottom:180rpx;">
+    <button class="btn-primary" style="width:100rpx;height:100rpx;border-radius:50%;font-size:48rpx;line-height:100rpx;padding:0;" bindtap="goCreate">+</button>
+  </view>
+</view>

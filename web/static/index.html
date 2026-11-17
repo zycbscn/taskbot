@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>任务机器人管理后台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Microsoft YaHei", system-ui, sans-serif; background: #f0f2f5; color: #303133; }
+  header { background: #1f2d3d; color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 12px; }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .sub { font-size: 12px; color: #8fa3b8; }
+  main { max-width: 1080px; margin: 20px auto; padding: 0 16px; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 20px; }
+  .card h2 { font-size: 16px; margin-bottom: 14px; border-left: 4px solid #409eff; padding-left: 8px; }
+  .card h3 { font-size: 13px; color: #606266; margin: 14px 0 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { border-bottom: 1px solid #ebeef5; padding: 8px 10px; text-align: left; }
+  th { background: #fafafa; color: #909399; font-weight: 600; white-space: nowrap; }
+  tr:hover td { background: #f5f7fa; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  select, input[type=text], button { font-size: 13px; padding: 6px 12px; border-radius: 4px; border: 1px solid #dcdfe6; background: #fff; }
+  button { background: #409eff; color: #fff; border: none; cursor: pointer; }
+  button:hover { background: #66b1ff; }
+  button.plain { background: #fff; color: #606266; border: 1px solid #dcdfe6; cursor: pointer; }
+  button.plain:hover { color: #409eff; border-color: #c6e2ff; background: #ecf5ff; }
+  button.danger { background: #fff; color: #f56c6c; border: 1px solid #fbc4c4; cursor: pointer; }
+  button.danger:hover { background: #fef0f0; }
+  button.small { padding: 3px 8px; font-size: 12px; }
+  .task-tab { background: none; border: none; color: #606266; font-size: 14px; padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+  .task-tab:hover { color: #409eff; }
+  .task-tab.active { color: #409eff; border-bottom-color: #409eff; font-weight: 600; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+  .checks label { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; cursor: pointer; user-select: none; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .b-pending { background: #ecf5ff; color: #409eff; }
+  .b-done { background: #f0f9eb; color: #67c23a; }
+  .b-cancelled { background: #f4f4f5; color: #909399; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 11px; background: #f0f9eb; color: #67c23a; margin-left: 6px; }
+  .tag.sys { background: #ecf5ff; color: #409eff; }
+  .overdue { color: #f56c6c; font-weight: 600; }
+  #preview { margin-top: 14px; border: 1px dashed #dcdfe6; border-radius: 6px; padding: 16px; background: #fafafa; display: none; }
+  #preview .line { line-height: 1.8; font-size: 13px; white-space: pre-wrap; }
+  #preview .quote { border-left: 3px solid #dcdfe6; padding-left: 8px; color: #606266; margin: 2px 0; }
+  #preview .preview-summary { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #303133; }
+  #preview .preview-summary span { margin-right: 16px; }
+  #preview .preview-summary .overdue { color: #f56c6c; }
+  #preview .preview-summary .done { color: #67c23a; }
+  #preview table.preview-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+  #preview table.preview-table th { background: #f5f7fa; color: #909399; font-weight: 600; padding: 8px 10px; border-bottom: 2px solid #ebeef5; text-align: left; white-space: nowrap; }
+  #preview table.preview-table td { padding: 8px 10px; border-bottom: 1px solid #ebeef5; }
+  #preview table.preview-table tr:hover td { background: #f5f7fa; }
+  #preview table.preview-table tr.row-overdue td { color: #f56c6c; }
+  #preview table.preview-table tr.row-due_today td { color: #e6a23c; }
+  #preview table.preview-table tr.row-done td { color: #67c23a; }
+  #preview .done-section-title { font-size: 13px; font-weight: 600; color: #67c23a; margin: 8px 0 4px; }
+  .card-preview { background: #fff; border: 1px solid #ebeef5; border-radius: 8px; padding: 16px; max-width: 420px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card-preview .t { font-size: 15px; font-weight: 600; }
+  .card-preview .d { font-size: 12px; color: #909399; margin-top: 2px; }
+  .card-preview .s { font-size: 13px; color: #606266; margin: 10px 0; }
+  .card-preview .row { display: flex; font-size: 13px; padding: 5px 0; border-top: 1px solid #f2f3f5; }
+  .card-preview .k { color: #909399; width: 60px; flex-shrink: 0; }
+  #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #303133; color: #fff; padding: 10px 20px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 99; }
+  #toast.show { opacity: .95; }
+  .empty { text-align: center; color: #909399; padding: 24px; font-size: 13px; }
+  .field-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid #f2f3f5; font-size: 13px; }
+  .field-row .name { width: 160px; }
+  .checks .field-row { flex: 1 1 100%; border-bottom: none; padding: 3px 0; }
+  .field-row label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .category-nav { display: flex; gap: 0; border-bottom: 2px solid #e4e7ed; margin-bottom: 16px; }
+  .category-nav button { background: none; border: none; color: #606266; font-size: 14px; padding: 10px 20px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+  .category-nav button:hover { color: #409eff; }
+  .category-nav button.active { color: #409eff; border-bottom-color: #409eff; font-weight: 600; }
+  .category-page { display: none; }
+  .category-page.active { display: block; }
+  .home-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .home-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.08); padding: 24px; cursor: pointer; text-align: center; transition: box-shadow .2s; }
+  .home-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  .home-card .icon { font-size: 32px; margin-bottom: 8px; }
+  .home-card .title { font-size: 15px; font-weight: 600; color: #303133; }
+  .home-card .desc { font-size: 12px; color: #909399; margin-top: 4px; }
+  .schedule-entry { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f2f3f5; flex-wrap: wrap; }
+  .schedule-entry select, .schedule-entry input { font-size: 13px; padding: 4px 8px; border: 1px solid #dcdfe6; border-radius: 4px; }
+  .schedule-entry select { min-width: 80px; }
+  .schedule-entry input[type=time] { width: 110px; }
+  .schedule-entry input[type=number] { width: 60px; }
+  .schedule-entry .day-select { display: none; }
+  .schedule-entry .day-select.show { display: inline-flex; gap: 4px; align-items: center; }
+  .schedule-entry .day-select label { font-size: 12px; display: inline-flex; align-items: center; gap: 2px; cursor: pointer; }
+  .editable { cursor: pointer; position: relative; }
+  .editable:hover { background: #ecf5ff !important; }
+  .editable:hover::after { content: '✎'; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: #409eff; font-size: 11px; }
+  .scheduler-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px; border-radius: 12px; margin-left: auto; }
+  .scheduler-status.running { background: #f0f9eb; color: #67c23a; }
+  .scheduler-status.paused { background: #fdf6ec; color: #e6a23c; }
+  .scheduler-status .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .scheduler-status.running .dot { background: #67c23a; }
+  .scheduler-status.paused .dot { background: #e6a23c; }
+  .scheduler-controls { display: flex; gap: 8px; margin-left: 12px; }
+  .scheduler-controls button { font-size: 12px; padding: 4px 10px; border-radius: 4px; border: 1px solid #dcdfe6; background: #fff; color: #606266; cursor: pointer; }
+  .scheduler-controls button:hover { border-color: #409eff; color: #409eff; }
+  .scheduler-controls button.danger { color: #f56c6c; border-color: #fbc4c4; }
+  .scheduler-controls button.danger:hover { background: #fef0f0; }
+  .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+  .modal-content { background: #fff; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.15); width: 90%; max-height: 80vh; overflow: hidden; display: flex; flex-direction: column; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #ebeef5; }
+  .modal-header h3 { font-size: 16px; font-weight: 600; color: #303133; }
+  .modal-close { background: none; border: none; font-size: 24px; color: #909399; cursor: pointer; padding: 0; line-height: 1; }
+  .modal-close:hover { color: #606266; }
+  .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+  .progress-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #f2f3f5; }
+  .progress-item:last-child { border-bottom: none; }
+  .progress-item .time { font-size: 12px; color: #909399; white-space: nowrap; min-width: 90px; }
+  .progress-item .content { flex: 1; font-size: 13px; color: #303133; word-break: break-all; }
+  .progress-item .actions { display: flex; gap: 4px; }
+  .progress-item .actions button { font-size: 11px; padding: 2px 6px; }
+  .progress-edit-input { width: 100%; padding: 4px 8px; border: 1px solid #409eff; border-radius: 3px; font-size: 13px; }
+  .form-input { padding: 6px 12px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; }
+  .btn-primary { background: #409eff; color: #fff; border: none; border-radius: 4px; padding: 6px 16px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .btn-primary:hover { background: #66b1ff; }
+  .row-new { background-color: #fff7e6 !important; }
+  .row-new td { color: #d48806; }
+</style>
+</head>
+<body>
+<header>
+  <h1>任务机器人管理后台</h1>
+  <span class="sub">飞书 + 企业微信双通道</span>
+  <div id="scheduler-status" class="scheduler-status running">
+    <span class="dot"></span>
+    <span id="scheduler-status-text">运行中</span>
+  </div>
+  <div class="scheduler-controls">
+    <button id="btn-pause" onclick="pauseScheduler()">暂停</button>
+    <button id="btn-resume" onclick="resumeScheduler()" style="display:none">恢复</button>
+  </div>
+</header>
+<main>
+  <nav class="category-nav">
+    <button class="active" onclick="showCategory('home')">首页</button>
+    <button onclick="showCategory('tasks')">任务管理</button>
+    <button onclick="showCategory('fields')">字段配置</button>
+    <button onclick="showCategory('commands')">指令配置</button>
+    <button onclick="showCategory('report')">通报与提醒</button>
+    <button onclick="showCategory('statistics')">统计报表</button>
+  </nav>
+
+  <div id="page-home" class="category-page active">
+    <div class="home-grid">
+      <div class="home-card" onclick="showCategory('tasks')">
+        <div class="icon">📋</div>
+        <div class="title">任务管理</div>
+        <div class="desc">查看、完成、关闭任务</div>
+      </div>
+      <div class="home-card" onclick="showCategory('fields')">
+        <div class="icon">🏷️</div>
+        <div class="title">字段配置</div>
+        <div class="desc">管理任务字段、必填项</div>
+      </div>
+      <div class="home-card" onclick="showCategory('commands')">
+        <div class="icon">💬</div>
+        <div class="title">指令配置</div>
+        <div class="desc">自定义机器人指令词</div>
+      </div>
+      <div class="home-card" onclick="showCategory('report')">
+        <div class="icon">📊</div>
+        <div class="title">通报与提醒</div>
+        <div class="desc">模板、字段、时间设置</div>
+      </div>
+      <div class="home-card" onclick="showCategory('statistics')">
+        <div class="icon">📈</div>
+        <div class="title">统计报表</div>
+        <div class="desc">按责任人统计任务情况</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-tasks" class="category-page">
+  <section class="card">
+    <h2>添加任务</h2>
+    <div style="font-size:12px;color:#909399;margin-bottom:10px">
+      手动创建新任务。任务内容为必填项，其他字段可选。
+    </div>
+    <div id="create-task-form"></div>
+    <div class="toolbar" style="margin-top:14px;margin-bottom:0">
+      <button onclick="createTask()">创建任务</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>任务列表</h2>
+    <div class="toolbar" style="gap:0;border-bottom:2px solid #e4e7ed;margin-bottom:12px">
+      <button class="task-tab active" data-status="pending" onclick="switchTaskTab('pending')">进行中</button>
+      <button class="task-tab" data-status="done" onclick="switchTaskTab('done')">已完成</button>
+      <button class="task-tab" data-status="cancelled" onclick="switchTaskTab('cancelled')">已关闭</button>
+      <button class="plain" onclick="loadTasks()" style="margin-left:auto">刷新</button>
+    </div>
+    <div id="task-wrap"></div>
+  </section>
+  </div>
+
+  <div id="page-fields" class="category-page">
+  <section class="card">
+    <h2>字段管理</h2>
+    <div style="font-size:12px;color:#909399;margin-bottom:10px">
+      所有字段均可改名、删除；「自动生成」类字段（序号、派发日期、完成情况等）由系统填充，删除后仅不再展示。
+      新增字段后可在填报时用「字段名：内容」格式填写，并设为必填。
+    </div>
+    <div id="field-list"></div>
+    <div class="toolbar" style="margin-top:14px;margin-bottom:0">
+      <input type="text" id="new-field-label" placeholder="新字段名称，如：责任人 / 优先级" maxlength="16" style="width:220px">
+      <label style="font-size:13px;display:inline-flex;align-items:center;gap:4px">
+        <input type="checkbox" id="new-field-required"> 填报时必填
+      </label>
+      <button onclick="addField()">新增字段</button>
+    </div>
+  </section>
+  </div>
+
+  <div id="page-commands" class="category-page">
+  <section class="card">
+    <h2>指令词设置</h2>
+    <div style="font-size:12px;color:#909399;margin-bottom:10px">
+      自定义每类指令的触发词，多个词用逗号分隔。修改后保存即生效，机器人按新指令词识别。
+      不同指令之间不要用相同的词，否则会冲突。
+    </div>
+    <div id="keyword-list"></div>
+    <div class="toolbar" style="margin-top:14px;margin-bottom:0">
+      <button onclick="saveKeywords()">保存指令词</button>
+    </div>
+  </section>
+  </div>
+
+  <div id="page-report" class="category-page">
+  <section class="card">
+    <h2>通报模板设置（表格模式）</h2>
+    <h3>任务列表显示字段（勾选展示，↑↓ 调顺序）</h3>
+    <div class="checks" id="columns-box"></div>
+    <h3>通报表格列（勾选展示，↑↓ 调顺序）</h3>
+    <div class="checks" id="report-columns-box"></div>
+    <h3>列宽设置（拖动滑块调整各列宽度比例）</h3>
+    <div id="column-widths-box"></div>
+    <h3>通报包含的任务分组</h3>
+    <div class="checks" id="sections-box"></div>
+    <h3>通报渠道（飞书 / 企业微信）</h3>
+    <div class="checks" id="notify-channels-box"></div>
+    <h3>企业微信通报群（不勾选=全部群）</h3>
+    <div class="checks" id="relay-groups-box"></div>
+    <div class="toolbar" style="margin-top:6px;margin-bottom:0">
+      <button class="plain" onclick="saveRelayGroups()">保存通报群</button>
+    </div>
+    <h3>责任人别名（任务责任人=企微群昵称，每行一条）</h3>
+    <textarea id="alias-box" rows="4" placeholder="例如：&#10;魏延鹏=大鹏&#10;黄静寰=独立行走的猫" style="width:100%;padding:8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;font-family:inherit;"></textarea>
+    <div class="toolbar" style="margin-top:6px;margin-bottom:0">
+      <button class="plain" onclick="saveAliases()">保存别名</button>
+    </div>
+    <h3>通报时间（可多个，支持每日/每周/每月）</h3>
+    <div id="report-schedules-box"></div>
+    <div class="toolbar" style="margin-top:6px;margin-bottom:0">
+      <button class="plain" onclick="addSchedule('report')">+ 添加通报时间</button>
+    </div>
+    <h3>提醒时间（逾期/今日到期提醒，可多个）</h3>
+    <div id="reminder-schedules-box"></div>
+    <div class="toolbar" style="margin-top:6px;margin-bottom:0">
+      <button class="plain" onclick="addSchedule('reminder')">+ 添加提醒时间</button>
+    </div>
+    <div class="toolbar" style="margin-top:18px">
+      <button onclick="saveSettings()">保存设置</button>
+      <button class="plain" onclick="previewReport()">预览通报</button>
+      <button class="plain" onclick="sendReport()">立即发送通报（按渠道）</button>
+    </div>
+    <div id="preview"></div>
+  </section>
+  </div>
+
+  <div id="page-statistics" class="category-page">
+  <section class="card">
+    <h2>统计报表</h2>
+    <div style="font-size:12px;color:#909399;margin-bottom:10px">
+      按责任人统计任务下达数、完成数、进行中数、逾期完成数、已关闭数。统计基于任务中的"责任人"字段（assignee），未分配责任人的任务归类为"未分配"。
+    </div>
+    <div class="toolbar">
+      <label style="font-size:13px;color:#606266;">统计月份：</label>
+      <input type="month" id="statistics-month" style="padding:4px 8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;">
+      <button class="plain" onclick="loadStatistics()">查询</button>
+      <button class="plain" onclick="loadStatistics(true)">全部</button>
+      <button class="plain" onclick="sendStatistics()">立即发送统计报表（按渠道）</button>
+    </div>
+    <div id="statistics-wrap"></div>
+  </section>
+
+  <section class="card">
+    <h2>统计报表定时发送</h2>
+    <div style="font-size:12px;color:#909399;margin-bottom:10px">
+      设置统计报表自动发送的时间，可多个，支持每日/每周/每月。保存后自动生效。
+    </div>
+    <h3>统计报表通报渠道</h3>
+    <div class="checks" id="statistics-channels-box"></div>
+    <div id="statistics-schedules-box"></div>
+    <div class="toolbar" style="margin-top:6px;margin-bottom:0">
+      <button class="plain" onclick="addSchedule('statistics')">+ 添加统计报表时间</button>
+    </div>
+    <div class="toolbar" style="margin-top:14px">
+      <button onclick="saveStatisticsSchedules()">保存定时设置</button>
+    </div>
+  </section>
+  </div>
+
+  <div id="progress-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-content" style="max-width:600px;">
+      <div class="modal-header">
+        <h3 id="progress-modal-title">进展记录</h3>
+        <button class="modal-close" onclick="closeProgress()">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom:16px;display:flex;gap:8px;">
+          <input type="text" id="progress-input" class="form-input" placeholder="输入新的进展内容..." style="flex:1;">
+          <button class="btn-primary" onclick="addProgress()">添加</button>
+        </div>
+        <div id="progress-list" style="max-height:400px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="toast"></div>
+
+<script>
+let META = null;
+let SETTINGS = null;
+let FIELDS = [];
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    let msg = r.statusText;
+    try { msg = (await r.json()).detail || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function renderChecks(boxId, defs, selected, name, type) {
+  const box = document.getElementById(boxId);
+  box.innerHTML = '';
+  for (const [key, label] of Object.entries(defs)) {
+    const labelEl = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = type;
+    input.name = name;
+    input.value = key;
+    input.checked = selected.includes(key);
+    labelEl.appendChild(input);
+    labelEl.appendChild(document.createTextNode(label));
+    box.appendChild(labelEl);
+  }
+}
+
+function collect(boxId) {
+  return [...document.querySelectorAll(`#${boxId} input:checked`)].map(i => i.value);
+}
+
+function renderOrderedChecks(boxId, defs, selected) {
+  const box = document.getElementById(boxId);
+  box.innerHTML = '';
+  const ordered = [
+    ...selected.filter(k => defs[k]),
+    ...Object.keys(defs).filter(k => !selected.includes(k)),
+  ];
+  for (const key of ordered) {
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    row.dataset.key = key;
+    const label = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = selected.includes(key);
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(' ' + defs[key]));
+    row.appendChild(label);
+
+    const up = document.createElement('button');
+    up.className = 'plain small';
+    up.textContent = '↑';
+    up.title = '上移';
+    up.onclick = () => {
+      const prev = row.previousElementSibling;
+      if (prev) box.insertBefore(row, prev);
+    };
+    const down = document.createElement('button');
+    down.className = 'plain small';
+    down.textContent = '↓';
+    down.title = '下移';
+    down.onclick = () => {
+      const next = row.nextElementSibling;
+      if (next) box.insertBefore(next, row);
+    };
+    row.appendChild(up);
+    row.appendChild(down);
+    box.appendChild(row);
+  }
+}
+
+function collectOrdered(boxId) {
+  return [...document.querySelectorAll(`#${boxId} .field-row`)]
+    .filter(r => r.querySelector('input').checked)
+    .map(r => r.dataset.key);
+}
+
+const WEEKDAY_LABELS = {0:'周一',1:'周二',2:'周三',3:'周四',4:'周五',5:'周六',6:'周日'};
+
+function showCategory(name) {
+  document.querySelectorAll('.category-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.category-nav button').forEach(b => b.classList.remove('active'));
+  const page = document.getElementById('page-' + name);
+  if (page) page.classList.add('active');
+  const navBtns = document.querySelectorAll('.category-nav button');
+  const idx = {home:0, tasks:1, fields:2, commands:3, report:4, statistics:5}[name];
+  if (idx !== undefined && navBtns[idx]) navBtns[idx].classList.add('active');
+  if (name === 'statistics') loadStatistics();
+}
+
+function _createScheduleRow(entry) {
+  const row = document.createElement('div');
+  row.className = 'schedule-entry';
+
+  const typeSel = document.createElement('select');
+  typeSel.className = 'schedule-type';
+  [['daily','每日'],['weekly','每周'],['monthly','每月']].forEach(([v,l]) => {
+    const opt = document.createElement('option');
+    opt.value = v; opt.textContent = l;
+    if (entry.type === v) opt.selected = true;
+    typeSel.appendChild(opt);
+  });
+  row.appendChild(typeSel);
+
+  const timeInput = document.createElement('input');
+  timeInput.type = 'time';
+  timeInput.className = 'schedule-time';
+  timeInput.value = entry.time || '09:00';
+  row.appendChild(timeInput);
+
+  // Build selected days set from days_of_week array or legacy day_of_week
+  let selectedDays = new Set();
+  if (Array.isArray(entry.days_of_week)) {
+    entry.days_of_week.forEach(d => selectedDays.add(d));
+  } else if (entry.day_of_week !== undefined && entry.day_of_week !== null) {
+    selectedDays.add(entry.day_of_week);
+  }
+
+  // Weekly: day-of-week checkboxes
+  const dayBox = document.createElement('span');
+  dayBox.className = 'day-select' + (entry.type === 'weekly' ? ' show' : '');
+  dayBox.innerHTML = '<span style="font-size:12px;color:#909399;margin-right:4px">星期</span>';
+  for (let d = 0; d < 7; d++) {
+    const lbl = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'schedule-dow';
+    cb.value = d;
+    if (entry.type === 'weekly' && selectedDays.has(d)) cb.checked = true;
+    lbl.appendChild(cb);
+    lbl.appendChild(document.createTextNode(WEEKDAY_LABELS[d]));
+    dayBox.appendChild(lbl);
+  }
+  row.appendChild(dayBox);
+
+  // Monthly: month-day input
+  const monthDayWrap = document.createElement('span');
+  monthDayWrap.className = 'day-select' + (entry.type === 'monthly' ? ' show' : '');
+  monthDayWrap.innerHTML = '<span style="font-size:12px;color:#909399;margin-right:4px">日期</span>';
+  const mdInput = document.createElement('input');
+  mdInput.type = 'text';
+  mdInput.className = 'schedule-monthday';
+  mdInput.placeholder = 'MM-DD';
+  mdInput.style.width = '80px';
+  mdInput.value = entry.month_day || '';
+  monthDayWrap.appendChild(mdInput);
+  row.appendChild(monthDayWrap);
+
+  typeSel.onchange = () => {
+    dayBox.className = 'day-select' + (typeSel.value === 'weekly' ? ' show' : '');
+    monthDayWrap.className = 'day-select' + (typeSel.value === 'monthly' ? ' show' : '');
+  };
+
+  const del = document.createElement('button');
+  del.className = 'danger small';
+  del.textContent = '删除';
+  del.onclick = () => row.remove();
+  row.appendChild(del);
+
+  return row;
+}
+
+function renderSchedules(boxId, schedules) {
+  const box = document.getElementById(boxId);
+  box.innerHTML = '';
+  for (const entry of schedules) {
+    box.appendChild(_createScheduleRow(entry));
+  }
+}
+
+function collectSchedules(boxId) {
+  const rows = document.querySelectorAll(`#${boxId} .schedule-entry`);
+  const result = [];
+  for (const row of rows) {
+    const type = row.querySelector('.schedule-type').value;
+    const time = row.querySelector('.schedule-time').value;
+    if (!time) continue;
+    const entry = {type, time};
+    if (type === 'weekly') {
+      const checked = row.querySelectorAll('.schedule-dow:checked');
+      if (checked.length === 0) {
+        // No day selected, skip this entry
+        continue;
+      }
+      // Collect all checked days into array
+      entry.days_of_week = Array.from(checked).map(cb => parseInt(cb.value));
+    } else if (type === 'monthly') {
+      const md = row.querySelector('.schedule-monthday').value.trim();
+      if (!/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(md)) continue;
+      entry.month_day = md;
+    }
+    result.push(entry);
+  }
+  return result;
+}
+
+function addSchedule(kind) {
+  const boxId = kind === 'report' ? 'report-schedules-box' : kind === 'reminder' ? 'reminder-schedules-box' : 'statistics-schedules-box';
+  const box = document.getElementById(boxId);
+  box.appendChild(_createScheduleRow({type: 'daily', time: '09:00'}));
+}
+
+function renderColumnWidths(fieldLabels, widths) {
+  const box = document.getElementById('column-widths-box');
+  box.innerHTML = '';
+  for (const [key, label] of Object.entries(fieldLabels)) {
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    row.dataset.key = key;
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'name';
+    nameSpan.textContent = label;
+    row.appendChild(nameSpan);
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0.5';
+    slider.max = '6';
+    slider.step = '0.1';
+    slider.value = String(widths[key] || 1.0);
+    slider.style.flex = '1';
+    slider.style.minWidth = '120px';
+    const valSpan = document.createElement('span');
+    valSpan.style.width = '36px';
+    valSpan.style.textAlign = 'right';
+    valSpan.style.fontSize = '12px';
+    valSpan.style.color = '#909399';
+    valSpan.textContent = slider.value;
+    slider.oninput = () => { valSpan.textContent = slider.value; };
+    row.appendChild(slider);
+    row.appendChild(valSpan);
+    box.appendChild(row);
+  }
+}
+
+function collectColumnWidths() {
+  const result = {};
+  document.querySelectorAll('#column-widths-box .field-row').forEach(row => {
+    const key = row.dataset.key;
+    const val = parseFloat(row.querySelector('input[type=range]').value);
+    if (!isNaN(val)) result[key] = val;
+  });
+  return result;
+}
+
+async function loadAll() {
+  META = await api('/api/meta');
+  SETTINGS = await api('/api/settings');
+  FIELDS = await api('/api/fields');
+  renderOrderedChecks('columns-box', META.task_fields, SETTINGS.list_columns);
+  renderOrderedChecks('report-columns-box', META.task_fields, SETTINGS.report_columns);
+  renderChecks('sections-box', META.report_sections, SETTINGS.report_sections, 'sec', 'checkbox');
+  renderSchedules('report-schedules-box', SETTINGS.report_schedules || []);
+  renderSchedules('reminder-schedules-box', SETTINGS.reminder_schedules || []);
+  renderSchedules('statistics-schedules-box', SETTINGS.statistics_schedules || []);
+  renderColumnWidths(META.task_fields, SETTINGS.column_widths || {});
+  try {
+    const notify = await api('/api/notify-channels');
+    renderChannelBox('notify-channels-box', notify.channels || []);
+    const categories = notify.categories || {};
+    renderChannelBox('statistics-channels-box', categories.statistics || notify.channels || []);
+  } catch (e) {}
+  await loadRelayGroups();
+  await loadAliases();
+  renderFields();
+}
+
+async function loadAliases() {
+  try {
+    const data = await api('/api/assignee-aliases');
+    const aliases = data.aliases || {};
+    const box = document.getElementById('alias-box');
+    if (!box) return;
+    box.value = Object.entries(aliases)
+      .map(([key, value]) => `${key}=${value}`)
+      .join('\n');
+  } catch (e) {}
+}
+
+async function saveAliases() {
+  const box = document.getElementById('alias-box');
+  if (!box) return;
+  const aliases = {};
+  for (const line of (box.value || '').split('\n')) {
+    const index = line.indexOf('=');
+    if (index <= 0) continue;
+    const key = line.slice(0, index).trim();
+    const value = line.slice(index + 1).trim();
+    if (key && value) aliases[key] = value;
+  }
+  try {
+    await api('/api/assignee-aliases', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({aliases}),
+    });
+    toast(`已保存 ${Object.keys(aliases).length} 条责任人别名`);
+  } catch (e) {
+    toast('保存失败：' + e.message);
+  }
+}
+
+async function loadRelayGroups() {
+  try {
+    const data = await api('/api/relay-groups');
+    renderRelayGroups(data.groups || [], data.selected || []);
+  } catch (e) {}
+}
+
+function renderRelayGroups(groups, selected) {
+  const box = document.getElementById('relay-groups-box');
+  if (!box) return;
+  box.innerHTML = '';
+  if (!groups.length) {
+    box.textContent = '（暂无可选群，请确认 IM Relay 的 Agent 在线）';
+    return;
+  }
+  for (const group of groups) {
+    const wrap = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = group.conversation_id;
+    cb.checked = selected.includes(group.conversation_id);
+    wrap.appendChild(cb);
+    wrap.appendChild(
+      document.createTextNode(` ${group.conversation_name}（${group.conversation_id}）`)
+    );
+    box.appendChild(wrap);
+  }
+}
+
+async function saveRelayGroups() {
+  const box = document.getElementById('relay-groups-box');
+  if (!box) return;
+  const ids = Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value);
+  try {
+    await api('/api/relay-groups', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ids}),
+    });
+    toast(ids.length ? `已保存 ${ids.length} 个通报群` : '已清空选择，将向全部群通报');
+  } catch (e) {
+    toast('保存失败：' + e.message);
+  }
+}
+
+function renderChannelBox(boxId, channels) {
+  const box = document.getElementById(boxId);
+  if (!box) return;
+  box.innerHTML = '';
+  const options = [['feishu', '飞书'], ['wecom', '企业微信']];
+  for (const [key, label] of options) {
+    const wrap = document.createElement('label');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.value = key;
+    cb.checked = channels.includes(key);
+    wrap.appendChild(cb);
+    wrap.appendChild(document.createTextNode(' ' + label));
+    box.appendChild(wrap);
+  }
+}
+
+function collectChannelBox(boxId) {
+  const box = document.getElementById(boxId);
+  if (!box) return [];
+  return Array.from(box.querySelectorAll('input[type=checkbox]:checked')).map(cb => cb.value);
+}
+
+function renderFields() {
+  const wrap = document.getElementById('field-list');
+  wrap.innerHTML = '';
+  for (let idx = 0; idx < FIELDS.length; idx++) {
+    const f = FIELDS[idx];
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = f.label;
+    if (f.readonly) {
+      const tag = document.createElement('span');
+      tag.className = 'tag sys';
+      tag.textContent = '自动生成';
+      name.appendChild(tag);
+    }
+    row.appendChild(name);
+
+    if (!f.readonly) {
+      const req = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = f.required;
+      cb.addEventListener('change', async () => {
+        try {
+          await api(`/api/fields/${f.key}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({required: cb.checked}),
+          });
+          toast('已更新');
+        } catch (e) { toast(e.message); cb.checked = !cb.checked; }
+      });
+      req.appendChild(cb);
+      req.appendChild(document.createTextNode('填报必填'));
+      row.appendChild(req);
+    }
+
+    const up = document.createElement('button');
+    up.className = 'plain small';
+    up.textContent = '↑';
+    up.title = '上移';
+    up.disabled = idx === 0;
+    up.addEventListener('click', async () => {
+      if (idx === 0) return;
+      const keys = FIELDS.map(x => x.key);
+      [keys[idx - 1], keys[idx]] = [keys[idx], keys[idx - 1]];
+      try {
+        FIELDS = await api('/api/fields/reorder', {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({keys}),
+        });
+        renderFields();
+        loadAll().then(loadTasks);
+        toast('已上移');
+      } catch (e) { toast(e.message); }
+    });
+    row.appendChild(up);
+
+    const down = document.createElement('button');
+    down.className = 'plain small';
+    down.textContent = '↓';
+    down.title = '下移';
+    down.disabled = idx === FIELDS.length - 1;
+    down.addEventListener('click', async () => {
+      if (idx === FIELDS.length - 1) return;
+      const keys = FIELDS.map(x => x.key);
+      [keys[idx], keys[idx + 1]] = [keys[idx + 1], keys[idx]];
+      try {
+        FIELDS = await api('/api/fields/reorder', {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({keys}),
+        });
+        renderFields();
+        loadAll().then(loadTasks);
+        toast('已下移');
+      } catch (e) { toast(e.message); }
+    });
+    row.appendChild(down);
+
+    const rename = document.createElement('button');
+    rename.className = 'plain small';
+    rename.textContent = '改名';
+    rename.addEventListener('click', async () => {
+      const v = prompt('新的字段名称（1-16字符）：', f.label);
+      if (!v) return;
+      try {
+        await api(`/api/fields/${f.key}`, {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({label: v}),
+        });
+        toast('已改名');
+        loadAll().then(loadTasks);
+      } catch (e) { toast(e.message); }
+    });
+    row.appendChild(rename);
+
+    const del = document.createElement('button');
+    del.className = 'danger small';
+    del.textContent = '删除';
+    del.addEventListener('click', async () => {
+      if (!confirm(`删除字段「${f.label}」？该字段将从填报、列表与通报中移除。`)) return;
+      try {
+        await api(`/api/fields/${f.key}`, {method: 'DELETE'});
+        toast('已删除');
+        loadAll().then(loadTasks);
+      } catch (e) { toast(e.message); }
+    });
+    row.appendChild(del);
+
+    wrap.appendChild(row);
+  }
+}
+
+async function addField() {
+  const label = document.getElementById('new-field-label').value.trim();
+  const required = document.getElementById('new-field-required').checked;
+  if (!label) { toast('请输入字段名称'); return; }
+  try {
+    await api('/api/fields', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({label, required}),
+    });
+    document.getElementById('new-field-label').value = '';
+    document.getElementById('new-field-required').checked = false;
+    toast('字段已新增');
+    loadAll().then(loadTasks);
+  } catch (e) { toast(e.message); }
+}
+
+async function saveSettings() {
+  const body = {
+    list_columns: collectOrdered('columns-box'),
+    report_sections: collect('sections-box'),
+    report_columns: collectOrdered('report-columns-box'),
+    report_schedules: collectSchedules('report-schedules-box'),
+    reminder_schedules: collectSchedules('reminder-schedules-box'),
+    statistics_schedules: collectSchedules('statistics-schedules-box'),
+    column_widths: collectColumnWidths(),
+  };
+  SETTINGS = await api('/api/settings', {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  const channels = collectChannelBox('notify-channels-box');
+  try {
+    await api('/api/notify-channels', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({channels}),
+    });
+  } catch (e) {
+    toast('通报渠道未保存：' + e.message);
+    return;
+  }
+  toast('设置已保存，调度已更新');
+  loadTasks();
+}
+
+const STATUS_LABEL = {pending: '未完成', done: '已完成', cancelled: '已关闭'};
+let currentTaskTab = 'pending';
+
+function switchTaskTab(status) {
+  currentTaskTab = status;
+  document.querySelectorAll('.task-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.status === status);
+  });
+  loadTasks();
+}
+
+async function loadTasks() {
+  const status = currentTaskTab;
+  const tasks = await api(`/api/tasks?status=${status}`);
+  const wrap = document.getElementById('task-wrap');
+  const cols = SETTINGS.list_columns;
+  if (!tasks.length) {
+    const emptyMsg = {pending: '暂无进行中的任务', done: '暂无已完成的任务', cancelled: '暂无已关闭的任务'};
+    wrap.innerHTML = `<div class="empty">${emptyMsg[status] || '暂无任务'}</div>`;
+    return;
+  }
+  const today = new Date(); today.setHours(0,0,0,0);
+  const now = new Date();
+  const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  let html = '<table><thead><tr>';
+  for (const c of cols) html += `<th>${META.task_fields[c] || c}</th>`;
+  html += '<th>操作</th></tr></thead><tbody>';
+  for (const t of tasks) {
+    const createdAt = new Date(t.created_at);
+    const isNewTask = createdAt >= oneDayAgo;
+    const rowClass = isNewTask ? ' class="row-new"' : '';
+    html += `<tr${rowClass}>`;
+    for (const c of cols) {
+      let v = t[c];
+      if (v === null || v === undefined || v === '') v = '—';
+      if (c === 'status') {
+        v = `<span class="badge b-${t.status}">${STATUS_LABEL[t.status]}</span>`;
+      } else if (c === 'due_date' && t.due_date && t.status === 'pending') {
+        const due = new Date(t.due_date + 'T00:00:00');
+        if (due < today) v = `<span class="overdue">${t.due_date} 已逾期</span>`;
+      }
+      
+      if (t.status === 'pending' && c !== 'id' && c !== 'task_code' && c !== 'created_at' && c !== 'updated_at' && c !== 'done_at' && c !== 'status' && c !== 'progress_count' && c !== 'progress_log') {
+        const displayVal = (v === '—') ? '' : v;
+        html += `<td class="editable" onclick="editField(${t._id},'${c}',this)" data-task-id="${t._id}" data-field="${c}" title="点击编辑">${escapeHtml(displayVal)}</td>`;
+      } else {
+        html += `<td>${v}</td>`;
+      }
+    }
+    html += '<td>';
+    if (t.status === 'pending') {
+      html += `<button class="plain small" onclick="setTask(${t._id},'done')">完成</button> `;
+      html += `<button class="danger small" onclick="setTask(${t._id},'cancel')">关闭</button> `;
+    }
+    html += `<button class="plain small" onclick="openProgress(${t._id},'${escapeHtml(t.title)}')">进展</button> `;
+    html += `<button class="danger small" onclick="deleteTask(${t._id},'${escapeHtml(t.title)}')">删除</button>`;
+    html += '</td>';
+    html += '</tr>';
+  }
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+async function editField(taskId, field, cell) {
+  const currentValue = cell.textContent.trim();
+  const input = document.createElement('input');
+  input.type = field === 'due_date' ? 'date' : 'text';
+  input.value = currentValue === '—' ? '' : currentValue;
+  input.style.width = '100%';
+  input.style.padding = '4px';
+  input.style.border = '1px solid #409eff';
+  input.style.borderRadius = '3px';
+  
+  cell.innerHTML = '';
+  cell.appendChild(input);
+  input.focus();
+  
+  const save = async () => {
+    const newValue = input.value.trim();
+    try {
+      await api(`/api/tasks/${taskId}`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({key: field, value: newValue}),
+      });
+      toast('已更新');
+      await loadTasks();
+    } catch (e) {
+      toast('更新失败：' + e.message);
+      await loadTasks();
+    }
+  };
+  
+  input.addEventListener('blur', save);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      input.blur();
+    } else if (e.key === 'Escape') {
+      input.removeEventListener('blur', save);
+      loadTasks();
+    }
+  });
+}
+
+function renderCreateTaskForm() {
+  const form = document.getElementById('create-task-form');
+  const fields = FIELDS.filter(f => !f.readonly && f.key !== 'progress_log');
+  
+  let html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px">';
+  for (const f of fields) {
+    const required = f.required ? ' *' : '';
+    const inputType = f.key === 'due_date' ? 'date' : 'text';
+    html += `<div>`;
+    html += `<label style="display:block;font-size:12px;color:#606266;margin-bottom:4px">${escapeHtml(f.label)}${required}</label>`;
+    html += `<input type="${inputType}" id="create-${f.key}" style="width:100%;padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px">`;
+    html += `</div>`;
+  }
+  html += '</div>';
+  form.innerHTML = html;
+}
+
+async function createTask() {
+  const fields = FIELDS.filter(f => !f.readonly && f.key !== 'progress_log');
+  const data = {};
+  
+  for (const f of fields) {
+    const input = document.getElementById(`create-${f.key}`);
+    if (input) {
+      data[f.key] = input.value.trim();
+    }
+  }
+  
+  if (!data.title) {
+    toast('请填写任务内容');
+    return;
+  }
+  
+  try {
+    const result = await api('/api/tasks', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data),
+    });
+    toast(`任务 #${result.id} 已创建`);
+    for (const f of fields) {
+      const input = document.getElementById(`create-${f.key}`);
+      if (input) input.value = '';
+    }
+    await loadTasks();
+  } catch (e) {
+    toast('创建失败：' + e.message);
+  }
+}
+
+async function setTask(id, action) {
+  try {
+    await api(`/api/tasks/${id}/${action}`, {method: 'POST'});
+    toast(action === 'done' ? '已标记完成' : '已关闭');
+    await loadTasks();
+  } catch (e) {
+    toast('操作失败：' + e.message);
+  }
+}
+
+async function deleteTask(id, title) {
+  if (!confirm(`确定删除任务「${title}」？删除后不可恢复，且不会出现在明细表中。`)) return;
+  try {
+    await api(`/api/tasks/${id}`, {method: 'DELETE'});
+    toast('已删除');
+    await loadTasks();
+  } catch (e) {
+    toast('删除失败：' + e.message);
+  }
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function renderMd(text) {
+  const colors = {warning: '#e6a23c', info: '#67c23a', comment: '#909399'};
+  return text.split('\n').map(raw => {
+    let line = escapeHtml(raw);
+    line = line.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    line = line.replace(/&lt;font color=&quot;(warning|info|comment)&quot;&gt;([\s\S]*?)&lt;\/font&gt;/g,
+      (m, c, t) => `<span style="color:${colors[c]}">${t}</span>`);
+    if (line.startsWith('&gt; ')) return `<div class="quote">${line.slice(5)}</div>`;
+    return `<div class="line">${line || '&nbsp;'}</div>`;
+  }).join('');
+}
+
+function renderCard(card) {
+  let html = '<div class="card-preview">';
+  html += `<div class="t">${escapeHtml(card.main_title.title)}</div>`;
+  html += `<div class="d">${escapeHtml(card.main_title.desc)}</div>`;
+  html += `<div class="s">${escapeHtml(card.sub_title_text)}</div>`;
+  for (const row of card.horizontal_content_list) {
+    html += `<div class="row"><span class="k">${escapeHtml(row.keyname)}</span><span>${escapeHtml(row.value)}</span></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+async function previewReport() {
+  const data = await api('/api/report/preview');
+  const box = document.getElementById('preview');
+  box.style.display = 'block';
+  let html = '';
+  const s = data.summary;
+  html += `<div class="preview-summary">`;
+  html += `<span>📅 ${escapeHtml(s.date)}</span>`;
+  html += `<span>未完成 <b>${s.pending}</b></span>`;
+  html += `<span>近24h完成 <b class="done">${s.done_recent}</b></span>`;
+  html += `<span class="overdue">逾期 <b>${s.overdue}</b></span>`;
+  html += `</div>`;
+  if (data.headers && data.headers.length) {
+    html += `<table class="preview-table"><thead><tr>`;
+    for (const h of data.headers) html += `<th>${escapeHtml(h)}</th>`;
+    html += `</tr></thead><tbody>`;
+    for (const r of data.rows) {
+      html += `<tr class="row-${r.category}">`;
+      for (const c of r.cells) html += `<td>${escapeHtml(c)}</td>`;
+      html += `</tr>`;
+    }
+    html += `</tbody></table>`;
+  } else {
+    html += `<div class="empty">暂无未完成任务</div>`;
+  }
+  if (data.done_rows && data.done_rows.length) {
+    html += `<div class="done-section-title">✅ 近 24 小时已完成（${data.done_rows.length}）</div>`;
+    html += `<table class="preview-table"><tbody>`;
+    for (const row of data.done_rows) {
+      html += `<tr class="row-done">`;
+      for (const c of row) html += `<td>${escapeHtml(c)}</td>`;
+      html += `</tr>`;
+    }
+    html += `</tbody></table>`;
+  }
+  box.innerHTML = html;
+}
+
+async function sendReport() {
+  try {
+    await api('/api/report/send', {method: 'POST'});
+    toast('测试通报已发送到飞书');
+  } catch (e) {
+    toast('发送失败：' + e.message);
+  }
+}
+
+async function loadStatistics(all = false) {
+  const monthInput = document.getElementById('statistics-month');
+  let url = '/api/statistics';
+  
+  if (!all && monthInput && monthInput.value) {
+    url += '?month=' + encodeURIComponent(monthInput.value);
+  }
+  
+  const data = await api(url);
+  const wrap = document.getElementById('statistics-wrap');
+  
+  if (!data.rows || data.rows.length === 0) {
+    wrap.innerHTML = '<div class="empty">暂无统计数据</div>';
+    return;
+  }
+
+  let html = `<div style="font-size:12px;color:#909399;margin-bottom:8px">`;
+  html += `统计日期：${escapeHtml(data.date)}`;
+  if (data.month) {
+    html += ` · 统计月份：${escapeHtml(data.month)}`;
+  } else {
+    html += ` · 统计范围：全部`;
+  }
+  html += `</div>`;
+  
+  html += '<table><thead><tr>';
+  html += '<th>责任人</th>';
+  html += '<th>下达任务数</th>';
+  html += '<th>完成数</th>';
+  html += '<th>进行中数</th>';
+  html += '<th>逾期完成数</th>';
+  html += '<th>已关闭数</th>';
+  html += '</tr></thead><tbody>';
+
+  for (const row of data.rows) {
+    html += '<tr>';
+    html += `<td>${escapeHtml(row.assignee)}</td>`;
+    html += `<td>${row.total}</td>`;
+    html += `<td>${row.done}</td>`;
+    html += `<td>${row.pending}</td>`;
+    html += `<td class="${row.completed_late > 0 ? 'overdue' : ''}">${row.completed_late}</td>`;
+    html += `<td>${row.cancelled}</td>`;
+    html += '</tr>';
+  }
+
+  const s = data.summary;
+  html += '<tr style="background:#f0f9eb;font-weight:600">';
+  html += `<td>${escapeHtml(s.assignee)}</td>`;
+  html += `<td>${s.total}</td>`;
+  html += `<td>${s.done}</td>`;
+  html += `<td>${s.pending}</td>`;
+  html += `<td class="${s.completed_late > 0 ? 'overdue' : ''}">${s.completed_late}</td>`;
+  html += `<td>${s.cancelled}</td>`;
+  html += '</tr>';
+
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
+
+async function sendStatistics() {
+  try {
+    await api('/api/statistics/send', {method: 'POST'});
+    toast('统计报表已发送到飞书');
+  } catch (e) {
+    toast('发送失败：' + e.message);
+  }
+}
+
+async function saveStatisticsSchedules() {
+  const body = {
+    list_columns: collectOrdered('columns-box'),
+    report_sections: collect('sections-box'),
+    report_columns: collectOrdered('report-columns-box'),
+    report_schedules: collectSchedules('report-schedules-box'),
+    reminder_schedules: collectSchedules('reminder-schedules-box'),
+    statistics_schedules: collectSchedules('statistics-schedules-box'),
+    column_widths: collectColumnWidths(),
+  };
+  SETTINGS = await api('/api/settings', {
+    method: 'PUT',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  const channels = collectChannelBox('statistics-channels-box');
+  try {
+    await api('/api/notify-channels', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({category: 'statistics', channels}),
+    });
+  } catch (e) {
+    toast('统计报表渠道未保存：' + e.message);
+    return;
+  }
+  toast('统计报表定时设置与渠道已保存');
+}
+
+let KEYWORD_LABELS = {};
+let KEYWORDS = {};
+
+async function loadKeywords() {
+  const data = await api('/api/keywords');
+  KEYWORD_LABELS = data.labels;
+  KEYWORDS = data.keywords;
+  renderKeywords();
+}
+
+function renderKeywords() {
+  const wrap = document.getElementById('keyword-list');
+  wrap.innerHTML = '';
+  for (const [key, label] of Object.entries(KEYWORD_LABELS)) {
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = label;
+    row.appendChild(name);
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.dataset.key = key;
+    input.value = (KEYWORDS[key] || []).join('，');
+    input.style.flex = '1';
+    row.appendChild(input);
+    wrap.appendChild(row);
+  }
+}
+
+async function saveKeywords() {
+  const payload = {};
+  document.querySelectorAll('#keyword-list input').forEach(inp => {
+    const words = inp.value.split(/[,，、\s]+/).map(s => s.trim()).filter(Boolean);
+    payload[inp.dataset.key] = words;
+  });
+  try {
+    const res = await api('/api/keywords', {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+    });
+    KEYWORDS = res.keywords;
+    renderKeywords();
+    toast('指令词已保存');
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function loadSchedulerStatus() {
+  try {
+    const data = await api('/api/scheduler/status');
+    updateSchedulerUI(data.paused, data.jobs);
+  } catch (e) {
+    console.error('Failed to load scheduler status:', e);
+  }
+}
+
+function updateSchedulerUI(paused, jobs) {
+  const statusEl = document.getElementById('scheduler-status');
+  const statusText = document.getElementById('scheduler-status-text');
+  const btnPause = document.getElementById('btn-pause');
+  const btnResume = document.getElementById('btn-resume');
+  
+  if (paused) {
+    statusEl.className = 'scheduler-status paused';
+    statusText.textContent = '已暂停';
+    btnPause.style.display = 'none';
+    btnResume.style.display = 'inline-block';
+  } else {
+    statusEl.className = 'scheduler-status running';
+    statusText.textContent = `运行中 (${jobs} 个任务)`;
+    btnPause.style.display = 'inline-block';
+    btnResume.style.display = 'none';
+  }
+}
+
+async function pauseScheduler() {
+  try {
+    const data = await api('/api/scheduler/pause', { method: 'POST' });
+    updateSchedulerUI(data.paused, 0);
+    toast('定时任务已暂停');
+  } catch (e) {
+    toast('暂停失败: ' + e.message);
+  }
+}
+
+async function resumeScheduler() {
+  try {
+    const data = await api('/api/scheduler/resume', { method: 'POST' });
+    await loadSchedulerStatus();
+    toast('定时任务已恢复');
+  } catch (e) {
+    toast('恢复失败: ' + e.message);
+  }
+}
+
+let _progressTaskId = null;
+
+async function openProgress(taskId, title) {
+  _progressTaskId = taskId;
+  document.getElementById('progress-modal-title').textContent = `进展记录 - ${title}`;
+  document.getElementById('progress-modal').style.display = 'flex';
+  document.getElementById('progress-input').value = '';
+  await loadProgress();
+}
+
+function closeProgress() {
+  document.getElementById('progress-modal').style.display = 'none';
+  _progressTaskId = null;
+}
+
+async function loadProgress() {
+  const list = document.getElementById('progress-list');
+  list.innerHTML = '<div style="text-align:center;color:#909399;padding:20px;">加载中...</div>';
+  try {
+    const data = await api(`/api/tasks/${_progressTaskId}/progress`);
+    const items = data.progress || [];
+    if (items.length === 0) {
+      list.innerHTML = '<div style="text-align:center;color:#909399;padding:20px;">暂无进展记录</div>';
+      return;
+    }
+    let html = '';
+    for (const item of items.reverse()) {
+      html += `<div class="progress-item" id="progress-${item.id}">
+        <span class="time">${escapeHtml(item.created_at)}</span>
+        <span class="content" id="progress-content-${item.id}">${escapeHtml(item.content)}</span>
+        <span class="actions">
+          <button class="plain small" onclick="editProgress(${item.id})">编辑</button>
+          <button class="danger small" onclick="deleteProgress(${item.id})">删除</button>
+        </span>
+      </div>`;
+    }
+    list.innerHTML = html;
+  } catch (e) {
+    list.innerHTML = `<div style="text-align:center;color:#f56c6c;padding:20px;">加载失败: ${escapeHtml(e.message)}</div>`;
+  }
+}
+
+async function addProgress() {
+  const input = document.getElementById('progress-input');
+  const content = input.value.trim();
+  if (!content) {
+    toast('请输入进展内容');
+    return;
+  }
+  try {
+    await api(`/api/tasks/${_progressTaskId}/progress`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ content }),
+    });
+    input.value = '';
+    toast('已添加进展');
+    await loadProgress();
+    await loadTasks();
+  } catch (e) {
+    toast('添加失败: ' + e.message);
+  }
+}
+
+function editProgress(logId) {
+  const contentEl = document.getElementById(`progress-content-${logId}`);
+  const itemEl = document.getElementById(`progress-${logId}`);
+  const oldContent = contentEl.textContent;
+  
+  contentEl.innerHTML = `<input type="text" class="progress-edit-input" value="${escapeHtml(oldContent)}" id="progress-edit-${logId}">
+    <span class="actions" style="margin-top:4px;">
+      <button class="btn-primary" style="font-size:11px;padding:2px 8px;" onclick="saveProgress(${logId})">保存</button>
+      <button class="plain small" onclick="cancelEditProgress(${logId},'${escapeHtml(oldContent).replace(/'/g, "\\'")}')">取消</button>
+    </span>`;
+  
+  const editInput = document.getElementById(`progress-edit-${logId}`);
+  editInput.focus();
+  editInput.setSelectionRange(editInput.value.length, editInput.value.length);
+}
+
+function cancelEditProgress(logId, oldContent) {
+  const contentEl = document.getElementById(`progress-content-${logId}`);
+  contentEl.innerHTML = escapeHtml(oldContent);
+  const actionsEl = contentEl.nextElementSibling;
+  if (actionsEl) {
+    actionsEl.innerHTML = `<button class="plain small" onclick="editProgress(${logId})">编辑</button>
+      <button class="danger small" onclick="deleteProgress(${logId})">删除</button>`;
+  }
+}
+
+async function saveProgress(logId) {
+  const editInput = document.getElementById(`progress-edit-${logId}`);
+  const content = editInput.value.trim();
+  if (!content) {
+    toast('进展内容不能为空');
+    return;
+  }
+  try {
+    await api(`/api/tasks/${_progressTaskId}/progress/${logId}`, {
+      method: 'PUT',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ content }),
+    });
+    toast('已更新进展');
+    await loadProgress();
+    await loadTasks();
+  } catch (e) {
+    toast('更新失败: ' + e.message);
+  }
+}
+
+async function deleteProgress(logId) {
+  if (!confirm('确定删除这条进展记录？')) return;
+  try {
+    await api(`/api/tasks/${_progressTaskId}/progress/${logId}`, { method: 'DELETE' });
+    toast('已删除进展');
+    await loadProgress();
+    await loadTasks();
+  } catch (e) {
+    toast('删除失败: ' + e.message);
+  }
+}
+
+(async () => {
+  await loadAll();
+  await loadTasks();
+  await loadKeywords();
+  await loadSchedulerStatus();
+  renderCreateTaskForm();
+})();
+</script>
+</body>
+</html>

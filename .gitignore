@@ -1,0 +1,45 @@
+# Python
+.venv/
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 配置与密钥
+.env
+.env.*
+!.env.example
+
+# 数据库
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# 日志与临时
+*.log
+@AutomationLog.txt
+query
+stop
+temp/
+.playwright-mcp/
+.wechaty/
+.zhanlu/
+
+# 服务运行时
+service/logs/
+service/*.exe
+service/*.pdb
+
+# 测试产物
+test_*.png
+progress_modal_check.png
+task_list_new_highlight.png
+test_*.db
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

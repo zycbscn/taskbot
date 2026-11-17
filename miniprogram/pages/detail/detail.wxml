@@ -1,0 +1,36 @@
+<view class="container" wx:if="{{!loading && task}}">
+  <view class="card">
+    <view style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20rpx;">
+      <view style="font-size:32rpx;font-weight:600;flex:1;">#{{task.id}} {{task.title}}</view>
+      <view class="badge badge-{{task.status}}">
+        {{task.status === 'pending' ? '进行中' : task.status === 'done' ? '已完成' : '已关闭'}}
+      </view>
+    </view>
+
+    <view wx:for="{{fields}}" wx:key="key" class="field-row" bindtap="startEdit" data-key="{{item.key}}">
+      <text class="field-label">{{item.label}}</text>
+      <view wx:if="{{editingField === item.key}}" class="field-edit" catchtap="">
+        <input class="form-input" value="{{editValue}}" bindinput="onEditInput" focus="{{true}}" />
+        <view style="display:flex;gap:12rpx;margin-top:8rpx;">
+          <button class="btn-primary" style="font-size:22rpx;padding:8rpx 24rpx;" catchtap="saveEdit">保存</button>
+          <button class="btn-plain" style="font-size:22rpx;padding:8rpx 24rpx;" catchtap="cancelEdit">取消</button>
+        </view>
+      </view>
+      <text wx:else class="field-value">{{task[item.key] || '—'}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{task.status === 'pending'}}">
+    <view style="display:flex;gap:16rpx;">
+      <button class="btn-primary" style="flex:1;" bindtap="onMarkDone">完成任务</button>
+      <button class="btn-plain" style="flex:1;" bindtap="onMarkCancel">关闭任务</button>
+    </view>
+    <button class="btn-danger" style="width:100%;margin-top:16rpx;" bindtap="onDelete">删除任务</button>
+  </view>
+
+  <view class="card" wx:if="{{task.status !== 'pending'}}">
+    <button class="btn-danger" style="width:100%;" bindtap="onDelete">删除任务</button>
+  </view>
+</view>
+
+<view wx:if="{{loading}}" class="empty">加载中...</view>
