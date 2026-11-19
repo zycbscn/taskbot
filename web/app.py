@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib
 import hmac
+import logging
 import time
 import json as _json
 
@@ -287,13 +288,25 @@ def update_task(task_id: int, body: dict):
 
 @app.post("/api/tasks")
 def create_task(body: dict):
+    import threading
+
     from bot.service import create_task_from_web
 
     try:
         result = create_task_from_web(body)
-        return result
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+    def _notify() -> None:
+        try:
+            from bot.new_task_notify import notify_new_task
+
+            notify_new_task(result["id"])
+        except Exception:
+            logging.exception("new task notify failed")
+
+    threading.Thread(target=_notify, daemon=True).start()
+    return result
 
 
 @app.get("/api/tasks/{task_id}/progress")
