@@ -70,7 +70,7 @@ def notify_new_task(task_no: int) -> int:
 
             assignee = (get_extra(task).get(key) or "").strip()
         text = build_new_task_text(task, assignee)
-        idempotency = f"taskbot-newtask-{task_no}"
+        idempotency = f"taskbot-newtask-id{task.id}"
 
     if assignee:
         sent = send_at(text, [assignee], None, idempotency)
