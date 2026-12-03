@@ -4,6 +4,7 @@ import hmac
 import logging
 import time
 import json as _json
+from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware import Middleware
@@ -24,6 +25,25 @@ class NoCacheMiddleware(BaseHTTPMiddleware):
             response.headers["Pragma"] = "no-cache"
             response.headers["Expires"] = "0"
         return response
+
+
+class TeamMiddleware:
+    """根据请求的 ?team= 参数设置团队上下文。"""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            from bot.context import set_team
+            from bot.teams import get_team_id_by_code
+
+            query = parse_qs(
+                (scope.get("query_string") or b"").decode("utf-8", errors="replace")
+            )
+            code = (query.get("team") or [""])[0].strip()
+            set_team(get_team_id_by_code(code) if code else 1)
+        await self.app(scope, receive, send)
 
 
 import config
@@ -51,6 +71,14 @@ from models import STATUS_CANCELLED, STATUS_DONE, STATUS_PENDING, Task, TaskLog
 
 app = FastAPI(title="任务机器人管理后台")
 app.add_middleware(NoCacheMiddleware)
+app.add_middleware(TeamMiddleware)
+
+
+def _team_id() -> int:
+    from bot.context import get_team
+
+    return get_team()
+
 
 
 # --- 小程序认证 ---
@@ -118,6 +146,40 @@ class FieldBody(BaseModel):
 class FieldUpdateBody(BaseModel):
     label: str | None = None
     required: bool | None = None
+
+
+@app.get("/api/teams")
+def list_teams_api():
+    from bot.teams import list_teams
+
+    return {"teams": list_teams()}
+
+
+@app.post("/api/teams")
+def create_team_api(body: dict):
+    from bot.teams import create_team
+
+    try:
+        return create_team(
+            body.get("code", ""), body.get("name", ""), body.get("approver", "")
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.put("/api/teams/{team_id}")
+def update_team_api(team_id: int, body: dict):
+    from bot.teams import update_team
+
+    try:
+        return update_team(
+            team_id,
+            name=body.get("name"),
+            approver=body.get("approver"),
+            enabled=body.get("enabled"),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/meta")
@@ -200,7 +262,7 @@ def _task_dict(t: Task, progress_count: int) -> dict:
 @app.get("/api/tasks")
 def list_tasks(status: str = "all"):
     with SessionLocal() as session:
-        stmt = select(Task).order_by(Task.display_no, Task.id)
+        stmt = select(Task).where(Task.team_id == _team_id()).order_by(Task.display_no, Task.id)
         if status in (STATUS_PENDING, STATUS_DONE, STATUS_CANCELLED):
             stmt = stmt.where(Task.status == status)
         tasks = list(session.scalars(stmt))
@@ -219,6 +281,8 @@ def _set_status(task_id: int, status: str) -> dict:
 
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         task.status = status
@@ -263,6 +327,8 @@ def delete_task_api(task_id: int):
 
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         session.delete(task)
@@ -297,8 +363,13 @@ def create_task(body: dict):
     except ValueError as e:
         raise HTTPException(400, str(e))
 
+    from bot.context import get_team, set_team
+
+    current_team = get_team()
+
     def _notify() -> None:
         try:
+            set_team(current_team)
             from bot.new_task_notify import notify_new_task
 
             notify_new_task(result["id"])
@@ -314,6 +385,8 @@ def list_progress(task_id: int):
     """获取任务的进展记录列表"""
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         logs = [
@@ -339,6 +412,8 @@ def add_progress(task_id: int, body: dict):
 
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         log = TaskLog(task_id=task.id, action="progress", content=content)
@@ -366,6 +441,8 @@ def edit_progress(task_id: int, log_id: int, body: dict):
 
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         log = session.get(TaskLog, log_id)
@@ -397,6 +474,8 @@ def delete_progress(task_id: int, log_id: int):
 
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         log = session.get(TaskLog, log_id)
@@ -571,7 +650,7 @@ async def mini_login(body: MiniLoginBody):
 def mini_list_tasks(status: str = "pending", openid: str = Depends(_get_mini_user)):
     """小程序：获取任务列表"""
     with SessionLocal() as session:
-        stmt = select(Task).order_by(Task.display_no, Task.id)
+        stmt = select(Task).where(Task.team_id == _team_id()).order_by(Task.display_no, Task.id)
         if status in (STATUS_PENDING, STATUS_DONE, STATUS_CANCELLED):
             stmt = stmt.where(Task.status == status)
         tasks = list(session.scalars(stmt))
@@ -615,6 +694,8 @@ def mini_delete_task(task_id: int, openid: str = Depends(_get_mini_user)):
     from bot.service import delete_task, renumber_all
     with SessionLocal() as session:
         task = session.get(Task, task_id)
+        if task is not None and task.team_id != _team_id():
+            task = None
         if not task:
             raise HTTPException(404, "任务不存在")
         session.delete(task)

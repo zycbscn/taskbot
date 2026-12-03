@@ -10,10 +10,22 @@ STATUS_DONE = "done"
 STATUS_CANCELLED = "cancelled"
 
 
+class Team(Base):
+    __tablename__ = "teams"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(64), default="")
+    approver: Mapped[str] = mapped_column(String(64), default="张扬")
+    enabled: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
 class Task(Base):
     __tablename__ = "tasks"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    team_id: Mapped[int] = mapped_column(Integer, default=1, index=True)
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     source: Mapped[str] = mapped_column(String(128), default="")
     category: Mapped[str] = mapped_column(String(128), default="")
@@ -80,6 +92,7 @@ class TaskApproval(Base):
     __tablename__ = "task_approvals"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    team_id: Mapped[int] = mapped_column(Integer, default=1, index=True)
     task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), index=True)
     action: Mapped[str] = mapped_column(String(20), default="done")
     requester: Mapped[str] = mapped_column(String(64), default="")

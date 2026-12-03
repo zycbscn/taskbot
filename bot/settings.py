@@ -166,12 +166,27 @@ def _migrate_old_settings() -> None:
                 session.commit()
 
 
-def get_settings() -> dict:
+def _team_key(team_id: int, key: str) -> str:
+    return f"team:{team_id}:{key}"
+
+
+def _read_row(session, team_id: int, key: str):
+    row = session.get(Setting, _team_key(team_id, key))
+    if row is None and team_id == 1:
+        row = session.get(Setting, key)
+    return row
+
+
+def get_settings(team_id: int | None = None) -> dict:
+    if team_id is None:
+        from bot.context import get_team
+
+        team_id = get_team()
     _migrate_old_settings()
     result = {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULTS.items()}
     with SessionLocal() as session:
         for key in DEFAULTS:
-            row = session.get(Setting, key)
+            row = _read_row(session, team_id, key)
             if row and row.value:
                 try:
                     result[key] = json.loads(row.value)
@@ -180,7 +195,11 @@ def get_settings() -> dict:
     return _validate(result)
 
 
-def save_settings(data: dict) -> dict:
+def save_settings(data: dict, team_id: int | None = None) -> dict:
+    if team_id is None:
+        from bot.context import get_team
+
+        team_id = get_team()
     cleaned = _validate(
         {
             "list_columns": data.get("list_columns", DEFAULTS["list_columns"]),
@@ -196,9 +215,12 @@ def save_settings(data: dict) -> dict:
     )
     with SessionLocal() as session:
         for key, value in cleaned.items():
-            row = session.get(Setting, key)
+            setting_key = _team_key(team_id, key)
+            row = session.get(Setting, setting_key)
             if row is None:
-                session.add(Setting(key=key, value=json.dumps(value, ensure_ascii=False)))
+                session.add(
+                    Setting(key=setting_key, value=json.dumps(value, ensure_ascii=False))
+                )
             else:
                 row.value = json.dumps(value, ensure_ascii=False)
         session.commit()

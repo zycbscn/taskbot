@@ -23,7 +23,13 @@ def main() -> int:
     parser.add_argument("--in", dest="input", required=True)
     parser.add_argument("--out", dest="output", required=True)
     parser.add_argument("--sender", default="")
+    parser.add_argument("--team", default="default")
     args = parser.parse_args()
+
+    from bot.context import set_team
+    from bot.teams import get_team_id_by_code
+
+    set_team(get_team_id_by_code((args.team or "default").strip()))
 
     raw = Path(args.input).read_text(encoding="utf-8")
     stripped = re.sub(r"^(@[^\s\u2005]+[\s\u2005]*)+", "", raw.strip()).strip()

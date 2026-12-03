@@ -1,4 +1,4 @@
-"""任务完成审批：非审批人提交，审批人确认后生效。"""
+"""任务完成审批：非审批人提交，审批人确认后生效（按团队）。"""
 
 from __future__ import annotations
 
@@ -7,19 +7,21 @@ from datetime import datetime
 from sqlalchemy import select
 
 from database import SessionLocal
-from models import STATUS_DONE, STATUS_PENDING, Task, TaskApproval
+from models import STATUS_DONE, STATUS_PENDING, Setting, Task, TaskApproval, Team
 
 DEFAULT_APPROVER = "张扬"
 APPROVER_KEY = "task_approver"
 
 
-def get_approver() -> str:
-    from models import Setting
-
+def get_approver(team_id: int = 1) -> str:
     with SessionLocal() as session:
-        row = session.get(Setting, APPROVER_KEY)
-        if row and row.value.strip():
-            return row.value.strip()
+        team = session.get(Team, team_id)
+        if team is not None and (team.approver or "").strip():
+            return team.approver.strip()
+        for key in (f"team:{team_id}:{APPROVER_KEY}", APPROVER_KEY):
+            row = session.get(Setting, key)
+            if row and row.value.strip():
+                return row.value.strip()
     return DEFAULT_APPROVER
 
 
@@ -27,34 +29,55 @@ def _task_no(task: Task) -> int:
     return task.display_no if task.display_no is not None else task.id
 
 
-def pending_approval(task_id: int) -> TaskApproval | None:
+def _find_task(session, task_id: int, team_id: int) -> Task | None:
+    task = session.scalar(
+        select(Task).where(
+            Task.display_no == task_id,
+            Task.status == STATUS_PENDING,
+            Task.team_id == team_id,
+        )
+    )
+    if task is None:
+        task = session.scalar(
+            select(Task).where(Task.display_no == task_id, Task.team_id == team_id)
+        )
+    if task is None:
+        task = session.get(Task, task_id)
+        if task is not None and task.team_id != team_id:
+            return None
+    return task
+
+
+def pending_approval(task_id: int, team_id: int = 1) -> TaskApproval | None:
     with SessionLocal() as session:
         return session.scalar(
             select(TaskApproval)
-            .where(TaskApproval.task_id == task_id, TaskApproval.status == "pending")
+            .where(
+                TaskApproval.task_id == task_id,
+                TaskApproval.team_id == team_id,
+                TaskApproval.status == "pending",
+            )
             .order_by(TaskApproval.id.desc())
         )
 
 
-def submit_done(task_id: int, requester: str) -> tuple[str, str]:
+def submit_done(task_id: int, requester: str, team_id: int = 1) -> tuple[str, str]:
     """提交完成申请，返回（回复文本，需要@的审批人姓名）。"""
-    approver = get_approver()
+    approver = get_approver(team_id)
     name = (requester or "").strip() or "未知成员"
     with SessionLocal() as session:
-        task = session.scalar(
-            select(Task).where(Task.display_no == task_id, Task.status == STATUS_PENDING)
-        )
-        if task is None:
-            task = session.scalar(select(Task).where(Task.display_no == task_id))
-        if task is None:
-            task = session.get(Task, task_id)
+        task = _find_task(session, task_id, team_id)
         if task is None:
             return f"未找到任务 #{task_id}", ""
         if task.status == STATUS_DONE:
             return f"任务 #{_task_no(task)} 已经是完成状态", ""
         existing = session.scalar(
             select(TaskApproval)
-            .where(TaskApproval.task_id == task_id, TaskApproval.status == "pending")
+            .where(
+                TaskApproval.task_id == task.id,
+                TaskApproval.team_id == team_id,
+                TaskApproval.status == "pending",
+            )
             .order_by(TaskApproval.id.desc())
         )
         if existing is not None:
@@ -64,6 +87,7 @@ def submit_done(task_id: int, requester: str) -> tuple[str, str]:
             )
         session.add(
             TaskApproval(
+                team_id=team_id,
                 task_id=task.id,
                 action="done",
                 requester=name,
@@ -73,31 +97,30 @@ def submit_done(task_id: int, requester: str) -> tuple[str, str]:
         )
         session.commit()
         title = (task.title or "")[:40]
+        no = _task_no(task)
     return (
-        f"已提交完成申请：#{task_id} {title}\n等待 {approver} 回复「同意 {task_id}」确认后生效。",
+        f"已提交完成申请：#{no} {title}\n等待 {approver} 回复「同意 {no}」确认后生效。",
         approver,
     )
 
 
-def decide_done(task_or_no: int, sender: str, approved: bool) -> str:
-    approver = get_approver()
+def decide_done(
+    task_or_no: int, sender: str, approved: bool, team_id: int = 1
+) -> str:
+    approver = get_approver(team_id)
     if (sender or "").strip() != approver:
         return f"只有 {approver} 可以审核完成申请。"
     with SessionLocal() as session:
-        task = session.scalar(
-            select(Task).where(
-                Task.display_no == task_or_no, Task.status == STATUS_PENDING
-            )
-        )
-        if task is None:
-            task = session.scalar(select(Task).where(Task.display_no == task_or_no))
-        if task is None:
-            task = session.get(Task, task_or_no)
+        task = _find_task(session, task_or_no, team_id)
         if task is None:
             return f"未找到任务 #{task_or_no}"
         record = session.scalar(
             select(TaskApproval)
-            .where(TaskApproval.task_id == task.id, TaskApproval.status == "pending")
+            .where(
+                TaskApproval.task_id == task.id,
+                TaskApproval.team_id == team_id,
+                TaskApproval.status == "pending",
+            )
             .order_by(TaskApproval.id.desc())
         )
         if record is None:
@@ -116,5 +139,5 @@ def decide_done(task_or_no: int, sender: str, approved: bool) -> str:
 
     from bot.service import complete_task
 
-    result = complete_task(task_id)
+    result = complete_task(task_id, team_id)
     return f"已确认完成：#{no} {title}（申请人：{requester}）\n{result}"

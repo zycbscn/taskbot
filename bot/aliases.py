@@ -1,4 +1,4 @@
-"""任务责任人与企业微信群昵称的对应关系。"""
+"""任务责任人与企业微信群昵称的对应关系（按团队）。"""
 
 from __future__ import annotations
 
@@ -10,9 +10,29 @@ from models import Setting
 KEY = "assignee_aliases"
 
 
-def get_aliases() -> dict[str, str]:
-    with SessionLocal() as session:
+
+def _tid(team_id: int | None) -> int:
+    if team_id is not None:
+        return int(team_id)
+    from bot.context import get_team
+
+    return get_team()
+
+def _key(team_id: int) -> str:
+    return f"team:{team_id}:{KEY}"
+
+
+def _read(session, team_id: int):
+    row = session.get(Setting, _key(team_id))
+    if row is None and team_id == 1:
         row = session.get(Setting, KEY)
+    return row
+
+
+def get_aliases(team_id: int | None = None) -> dict[str, str]:
+    team_id = _tid(team_id)
+    with SessionLocal() as session:
+        row = _read(session, team_id)
         if not row or not row.value:
             return {}
         try:
@@ -28,7 +48,8 @@ def get_aliases() -> dict[str, str]:
         }
 
 
-def save_aliases(data: dict) -> dict[str, str]:
+def save_aliases(data: dict, team_id: int | None = None) -> dict[str, str]:
+    team_id = _tid(team_id)
     cleaned = {
         str(key).strip(): str(value).strip()
         for key, value in (data or {}).items()
@@ -36,9 +57,10 @@ def save_aliases(data: dict) -> dict[str, str]:
     }
     value = json.dumps(cleaned, ensure_ascii=False)
     with SessionLocal() as session:
-        row = session.get(Setting, KEY)
+        setting_key = _key(team_id)
+        row = session.get(Setting, setting_key)
         if row is None:
-            session.add(Setting(key=KEY, value=value))
+            session.add(Setting(key=setting_key, value=value))
         else:
             row.value = value
         session.commit()

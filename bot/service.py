@@ -1,3 +1,13 @@
+from __future__ import annotations
+
+from bot.context import get_team, set_team
+
+
+def _team_filter():
+    from models import Task
+
+    return Task.team_id == get_team()
+
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
@@ -26,7 +36,9 @@ def _next_display_no(session: Session) -> int:
     from sqlalchemy import func
 
     result = session.execute(
-        select(func.max(Task.display_no)).where(Task.status == STATUS_PENDING)
+        select(func.max(Task.display_no)).where(
+            Task.status == STATUS_PENDING, _team_filter()
+        )
     ).scalar()
     return (result or 0) + 1
 
@@ -36,7 +48,7 @@ def _generate_task_code(session: Session) -> str:
     base = now.strftime("%Y%m%d%H%M")
     code = base
     suffix = 2
-    while session.scalars(select(Task).where(Task.task_code == code)).first():
+    while session.scalars(select(Task).where(Task.task_code == code, _team_filter())).first():
         code = f"{base}-{suffix}"
         suffix += 1
     return code
@@ -48,7 +60,7 @@ def renumber_all(session: Session) -> None:
         tasks = list(
             session.scalars(
                 select(Task)
-                .where(Task.status == status)
+                .where(Task.status == status, _team_filter())
                 .order_by(Task.created_at, Task.id)
             )
         )
@@ -126,7 +138,7 @@ def handle_command(cmd: Command) -> str:
 
 def add_task(title: str, due_date: date | None) -> str:
     with _session() as session:
-        task = Task(title=title, due_date=due_date, display_no=_next_display_no(session), task_code=_generate_task_code(session))
+        task = Task(title=title, due_date=due_date, team_id=get_team(), display_no=_next_display_no(session), task_code=_generate_task_code(session))
         session.add(task)
         session.flush()
         session.add(TaskLog(task_id=task.id, action="created", content=title))
@@ -163,7 +175,7 @@ def add_task_structured(fields: dict | None = None) -> str:
     }
 
     with _session() as session:
-        task = Task(title=title, source=source, category=category, due_date=due_date, display_no=_next_display_no(session), task_code=_generate_task_code(session))
+        task = Task(title=title, source=source, category=category, due_date=due_date, team_id=get_team(), display_no=_next_display_no(session), task_code=_generate_task_code(session))
         session.add(task)
         session.flush()
         for key, value in extra.items():
@@ -269,16 +281,19 @@ def _get_task(session: Session, task_id: int | None) -> Task | None:
     if task_id is None:
         return None
     task = session.scalars(
-        select(Task).where(Task.display_no == task_id, Task.status == STATUS_PENDING)
+        select(Task).where(Task.display_no == task_id, Task.status == STATUS_PENDING, _team_filter())
     ).first()
     if task:
         return task
     task = session.scalars(
-        select(Task).where(Task.display_no == task_id)
+        select(Task).where(Task.display_no == task_id, _team_filter())
     ).first()
     if task:
         return task
-    return session.get(Task, task_id)
+    task = session.get(Task, task_id)
+    if task is not None and task.team_id != get_team():
+        return None
+    return task
 
 
 def complete_task(task_id: int | None) -> str:
@@ -437,6 +452,7 @@ def create_task_from_web(fields: dict) -> dict:
             source=source,
             category=category,
             due_date=due_date,
+            team_id=get_team(),
             display_no=_next_display_no(session),
             task_code=_generate_task_code(session)
         )
@@ -498,7 +514,7 @@ def task_detail(task_id: int | None) -> str:
 def list_tasks(only_pending: bool = True) -> str:
     today = date.today()
     with _session() as session:
-        stmt = select(Task).order_by(Task.display_no, Task.id)
+        stmt = select(Task).where(_team_filter()).order_by(Task.display_no, Task.id)
         if only_pending:
             stmt = stmt.where(Task.status == STATUS_PENDING)
         tasks = list(session.scalars(stmt))
@@ -516,12 +532,12 @@ def _collect_report(assignee: str | None = None) -> dict:
     today = date.today()
     with _session() as session:
         pending = list(
-            session.scalars(select(Task).where(Task.status == STATUS_PENDING).order_by(Task.display_no, Task.id))
+            session.scalars(select(Task).where(Task.status == STATUS_PENDING, _team_filter()).order_by(Task.display_no, Task.id))
         )
         day_ago = datetime.now() - timedelta(days=1)
         done_recent = list(
             session.scalars(
-                select(Task).where(Task.status == STATUS_DONE, Task.done_at >= day_ago).order_by(Task.display_no, Task.id)
+                select(Task).where(Task.status == STATUS_DONE, Task.done_at >= day_ago, _team_filter()).order_by(Task.display_no, Task.id)
             )
         )
         progress_counts = dict(
@@ -880,7 +896,7 @@ def build_overdue_reminder() -> str | None:
     today = date.today()
     with _session() as session:
         pending = list(
-            session.scalars(select(Task).where(Task.status == STATUS_PENDING).order_by(Task.display_no, Task.id))
+            session.scalars(select(Task).where(Task.status == STATUS_PENDING, _team_filter()).order_by(Task.display_no, Task.id))
         )
     urgent = [t for t in pending if t.is_overdue or t.due_date == today]
     if not urgent:
@@ -897,7 +913,7 @@ def urgent_assignees() -> list[str]:
     today = date.today()
     with _session() as session:
         pending = list(
-            session.scalars(select(Task).where(Task.status == STATUS_PENDING))
+            session.scalars(select(Task).where(Task.status == STATUS_PENDING, _team_filter()))
         )
     urgent = [task for task in pending if task.is_overdue or task.due_date == today]
     if not urgent:
@@ -927,7 +943,7 @@ def has_assignee_tasks(assignee: str) -> bool:
     if not key:
         return False
     with _session() as session:
-        tasks = list(session.scalars(select(Task)))
+        tasks = list(session.scalars(select(Task).where(_team_filter())))
     for task in tasks:
         value = (get_extra(task).get(key) or "").strip()
         if value and (value == name or name in value or value in name):

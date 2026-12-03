@@ -3,8 +3,10 @@ import logging
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from bot.context import set_team
 from bot.dispatch import push_overdue_reminder, push_report, push_statistics
 from bot.settings import get_settings
+from bot.teams import list_teams
 
 logger = logging.getLogger(__name__)
 
@@ -22,14 +24,11 @@ def _build_trigger(entry: dict) -> CronTrigger | None:
     if t == "daily":
         return CronTrigger(hour=h, minute=m)
     elif t == "weekly":
-        # Support new days_of_week array format
         days_of_week = entry.get("days_of_week")
         if isinstance(days_of_week, list) and len(days_of_week) > 0:
-            # Return a trigger for the first day (actual jobs created in _add_jobs)
             dow = days_of_week[0]
             if isinstance(dow, int) and 0 <= dow <= 6:
                 return CronTrigger(day_of_week=dow, hour=h, minute=m)
-        # Backward compatibility: support legacy day_of_week single value
         dow = entry.get("day_of_week")
         if not isinstance(dow, int) or dow < 0 or dow > 6:
             return None
@@ -45,58 +44,79 @@ def _build_trigger(entry: dict) -> CronTrigger | None:
     return None
 
 
-def _add_jobs(prefix: str, entries: list[dict], func) -> None:
+def _wrap(func, team_id: int):
+    def runner():
+        set_team(team_id)
+        return func()
+
+    return runner
+
+
+def _add_jobs(prefix: str, entries: list[dict], func, team_id: int) -> None:
+    wrapped = _wrap(func, team_id)
     for i, entry in enumerate(entries):
         trigger = _build_trigger(entry)
         if trigger is None:
             continue
         job_id = f"{prefix}_{i}_{entry.get('type')}_{entry.get('time', '')}"
         if entry.get("type") == "weekly":
-            # Support new days_of_week array format
             days_of_week = entry.get("days_of_week")
             if isinstance(days_of_week, list):
-                # Create one job for each day
+                hour, minute = entry.get("time", "00:00").split(":")
                 for dow in days_of_week:
                     day_job_id = f"{job_id}_{dow}"
-                    day_trigger = CronTrigger(day_of_week=dow, hour=int(entry.get("time", "00:00").split(":")[0]), minute=int(entry.get("time", "00:00").split(":")[1]))
-                    scheduler.add_job(func, day_trigger, id=day_job_id, replace_existing=True)
+                    day_trigger = CronTrigger(
+                        day_of_week=dow, hour=int(hour), minute=int(minute)
+                    )
+                    scheduler.add_job(
+                        wrapped, day_trigger, id=day_job_id, replace_existing=True
+                    )
                 continue
-            # Backward compatibility: support legacy day_of_week single value
             job_id += f"_{entry.get('day_of_week')}"
         elif entry.get("type") == "monthly":
             job_id += f"_{entry.get('month_day')}"
-        scheduler.add_job(func, trigger, id=job_id, replace_existing=True)
+        scheduler.add_job(wrapped, trigger, id=job_id, replace_existing=True)
+
+
+def _build_all_jobs() -> int:
+    count = 0
+    for team in list_teams():
+        if not team.get("enabled", True):
+            continue
+        team_id = int(team["id"])
+        code = team["code"]
+        set_team(team_id)
+        settings = get_settings()
+        _add_jobs(
+            f"{code}:daily_report", settings["report_schedules"], push_report, team_id
+        )
+        _add_jobs(
+            f"{code}:overdue_reminder",
+            settings["reminder_schedules"],
+            push_overdue_reminder,
+            team_id,
+        )
+        _add_jobs(
+            f"{code}:statistics_report",
+            settings["statistics_schedules"],
+            push_statistics,
+            team_id,
+        )
+        count += 1
+    return count
 
 
 def start_scheduler() -> None:
-    settings = get_settings()
-    _add_jobs("daily_report", settings["report_schedules"], push_report)
-    _add_jobs("overdue_reminder", settings["reminder_schedules"], push_overdue_reminder)
-    _add_jobs("statistics_report", settings["statistics_schedules"], push_statistics)
-    
+    teams = _build_all_jobs()
     scheduler.start()
-    logger.info(
-        "scheduler started: report schedules %s, reminder schedules %s, statistics schedules %s",
-        settings["report_schedules"],
-        settings["reminder_schedules"],
-        settings["statistics_schedules"],
-    )
+    logger.info("scheduler started for %s teams", teams)
 
 
 def reload_scheduler() -> None:
     for job in scheduler.get_jobs():
         job.remove()
-    settings = get_settings()
-    _add_jobs("daily_report", settings["report_schedules"], push_report)
-    _add_jobs("overdue_reminder", settings["reminder_schedules"], push_overdue_reminder)
-    _add_jobs("statistics_report", settings["statistics_schedules"], push_statistics)
-    
-    logger.info(
-        "scheduler reloaded: report schedules %s, reminder schedules %s, statistics schedules %s",
-        settings["report_schedules"],
-        settings["reminder_schedules"],
-        settings["statistics_schedules"],
-    )
+    teams = _build_all_jobs()
+    logger.info("scheduler reloaded for %s teams", teams)
 
 
 def pause_scheduler() -> bool:
