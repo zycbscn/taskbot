@@ -233,6 +233,19 @@
   </div>
 
   <div id="page-report" class="category-page">
+  <section class="card" style="margin-bottom:16px">
+    <h2>团队管理</h2>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">
+      每个团队有独立任务、通报配置、审批人和别名；群归属在下方「企业微信通报群」配置。
+    </div>
+    <div id="team-list-box"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <input id="team-code" placeholder="团队编码（如 jiakuan）" style="padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;width:200px">
+      <input id="team-name" placeholder="团队名称" style="padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;width:180px">
+      <input id="team-approver" placeholder="审批人" style="padding:6px 10px;border:1px solid #dcdfe6;border-radius:4px;width:120px">
+      <button class="plain" onclick="createTeam()">新增团队</button>
+    </div>
+  </section>
   <section class="card">
     <h2>通报模板设置（表格模式）</h2>
     <h3>任务列表显示字段（勾选展示，↑↓ 调顺序）</h3>
@@ -366,6 +379,53 @@ function switchTeam(code) {
 }
 
 document.addEventListener('DOMContentLoaded', loadTeams);
+
+
+async function loadTeamList() {
+  try {
+    const data = await api('/api/teams');
+    const box = document.getElementById('team-list-box');
+    if (!box) return;
+    if (!data.teams || !data.teams.length) {
+      box.textContent = '暂无团队';
+      return;
+    }
+    box.innerHTML = data.teams
+      .map(
+        (t) =>
+          '<div style="padding:6px 0;border-bottom:1px solid #f0f0f0">' +
+          '<b>' + (t.name || t.code) + '</b>（' + t.code + '） ' +
+          '<span class="muted">审批人：' + (t.approver || '未设置') + '</span>' +
+          (t.code === 'default' ? ' <span class="muted">· 默认团队</span>' : '') +
+          '</div>'
+      )
+      .join('');
+  } catch (e) {}
+}
+
+async function createTeam() {
+  const code = (document.getElementById('team-code') || {}).value || '';
+  const name = (document.getElementById('team-name') || {}).value || '';
+  const approver = (document.getElementById('team-approver') || {}).value || '';
+  if (!code.trim()) {
+    toast('请填写团队编码');
+    return;
+  }
+  try {
+    await api('/api/teams', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code: code.trim(), name: name.trim(), approver: approver.trim()}),
+    });
+    toast('团队已创建');
+    await loadTeamList();
+    await loadTeams();
+  } catch (e) {
+    toast('创建失败：' + e.message);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadTeamList);
 
 function toast(msg) {
   const t = document.getElementById('toast');
