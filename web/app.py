@@ -550,9 +550,13 @@ def refresh_relay_groups():
     from bot.relay_bridge import list_relay_groups, refresh_directory
     from bot.relay_groups import get_group_ids
 
-    refresh_directory()
-    time.sleep(1.5)
-    return {"groups": list_relay_groups(), "selected": get_group_ids()}
+    sent = refresh_directory()
+    time.sleep(5)
+    return {
+        "groups": list_relay_groups(),
+        "selected": get_group_ids(),
+        "refreshed": sent,
+    }
 
 
 @app.get("/api/relay-groups")
