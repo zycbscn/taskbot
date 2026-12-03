@@ -37,6 +37,9 @@ def build_statistics_by_assignee(month: str | None = None) -> dict:
         包含 rows、summary、date、month 的字典
     """
     today = date.today()
+    from bot.context import get_team
+
+    team_id = get_team()
     
     with SessionLocal() as session:
         if month:
@@ -55,7 +58,7 @@ def build_statistics_by_assignee(month: str | None = None) -> dict:
                 tasks = []
         else:
             # 查询所有任务
-            tasks = list(session.scalars(select(Task)))
+            tasks = list(session.scalars(select(Task).where(Task.team_id == team_id)))
 
     stats = defaultdict(lambda: {
         "total": 0,
