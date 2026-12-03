@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -45,6 +46,14 @@ def _build_trigger(entry: dict) -> CronTrigger | None:
 
 
 def _wrap(func, team_id: int):
+    if asyncio.iscoroutinefunction(func):
+
+        async def async_runner():
+            set_team(team_id)
+            return await func()
+
+        return async_runner
+
     def runner():
         set_team(team_id)
         return func()
