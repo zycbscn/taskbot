@@ -26,7 +26,30 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {TOKEN}"}
 
 
+def _bound_groups(team_code: str) -> list[str]:
+    """Relay 中绑定给指定团队的群。"""
+    try:
+        response = requests.get(
+            f"{BASE_URL}/api/team-groups", headers=_headers(), timeout=TIMEOUT
+        )
+        response.raise_for_status()
+        items = response.json().get("items", [])
+        return [
+            item["conversation_id"]
+            for item in items
+            if str(item.get("team_code") or "") == team_code
+        ]
+    except Exception:
+        logger.exception("relay_bridge: resolve bound groups failed")
+        return []
+
+
 def resolve_groups() -> list[str]:
+    from bot.context import get_team
+    from bot.teams import get_team_code
+
+    team_code = get_team_code(get_team())
+
     try:
         from bot.relay_groups import get_group_ids
 
@@ -37,6 +60,15 @@ def resolve_groups() -> list[str]:
         return selected
     if GROUP_IDS:
         return GROUP_IDS
+
+    if team_code != "default":
+        bound = _bound_groups(team_code)
+        if not bound:
+            logger.warning(
+                "relay_bridge: team %s has no bound group, skip push", team_code
+            )
+        return bound
+
     try:
         response = requests.get(
             f"{BASE_URL}/api/conversations",

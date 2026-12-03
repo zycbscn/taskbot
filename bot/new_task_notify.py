@@ -51,14 +51,23 @@ def notify_new_task(task_no: int) -> int:
     if not is_enabled():
         return 0
 
+    from bot.context import get_team
+
+    team_id = get_team()
     with SessionLocal() as session:
         task = session.scalar(
             select(Task).where(
-                Task.display_no == task_no, Task.status == STATUS_PENDING
+                Task.display_no == task_no,
+                Task.status == STATUS_PENDING,
+                Task.team_id == team_id,
             )
         )
         if task is None:
-            task = session.scalar(select(Task).where(Task.display_no == task_no))
+            task = session.scalar(
+                select(Task).where(
+                    Task.display_no == task_no, Task.team_id == team_id
+                )
+            )
         if task is None:
             logger.warning("new task notify: task #%s not found", task_no)
             return 0

@@ -101,3 +101,9 @@ def update_team(
             "approver": team.approver,
             "enabled": bool(team.enabled),
         }
+def get_team_code(team_id: int) -> str:
+    with SessionLocal() as session:
+        team = session.get(Team, team_id)
+        if team is not None and team.code:
+            return team.code
+    return "default"
