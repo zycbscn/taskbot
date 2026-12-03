@@ -258,3 +258,17 @@ def send_file(
     )
     media_id = _upload(data, filename, content_type, "file")
     return _send_media(media_id, "send_file", groups, key, filename)
+
+def refresh_directory() -> bool:
+    """请求 Agent 重新采集企业微信群目录。"""
+    try:
+        response = requests.post(
+            f"{BASE_URL}/api/agent/refresh-directory",
+            headers=_headers(),
+            json={"client_uid": CLIENT_UID},
+            timeout=TIMEOUT,
+        )
+        return response.ok
+    except Exception:
+        logger.exception("relay_bridge: refresh directory failed")
+        return False

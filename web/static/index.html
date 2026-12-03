@@ -262,6 +262,7 @@
     <div class="checks" id="relay-groups-box"></div>
     <div class="toolbar" style="margin-top:6px;margin-bottom:0">
       <button class="plain" onclick="saveRelayGroups()">保存通报群</button>
+      <button class="plain" onclick="refreshGroups()">刷新群列表</button>
     </div>
     <h3>责任人别名（任务责任人=企微群昵称，每行一条）</h3>
     <textarea id="alias-box" rows="4" placeholder="例如：&#10;魏延鹏=大鹏&#10;黄静寰=独立行走的猫" style="width:100%;padding:8px;border:1px solid #dcdfe6;border-radius:4px;font-size:13px;font-family:inherit;"></textarea>
@@ -751,6 +752,17 @@ function renderRelayGroups(groups, selected) {
       document.createTextNode(` ${group.conversation_name}（${group.conversation_id}）`)
     );
     box.appendChild(wrap);
+  }
+}
+
+
+async function refreshGroups() {
+  try {
+    const data = await api('/api/refresh-groups', {method: 'POST'});
+    renderRelayGroups(data.groups || [], data.selected || []);
+    toast('群列表已刷新');
+  } catch (e) {
+    toast('刷新失败：' + e.message);
   }
 }
 

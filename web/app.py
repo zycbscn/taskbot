@@ -545,6 +545,16 @@ def update_assignee_aliases(body: dict):
     return {"aliases": save_aliases(body.get("aliases") or {})}
 
 
+@app.post("/api/refresh-groups")
+def refresh_relay_groups():
+    from bot.relay_bridge import list_relay_groups, refresh_directory
+    from bot.relay_groups import get_group_ids
+
+    refresh_directory()
+    time.sleep(1.5)
+    return {"groups": list_relay_groups(), "selected": get_group_ids()}
+
+
 @app.get("/api/relay-groups")
 def read_relay_groups():
     from bot.relay_bridge import list_relay_groups
