@@ -6,6 +6,7 @@ from datetime import datetime
 
 from sqlalchemy import select
 
+from bot.context import get_team
 from database import SessionLocal
 from models import STATUS_DONE, STATUS_PENDING, Setting, Task, TaskApproval, Team
 
@@ -13,7 +14,14 @@ DEFAULT_APPROVER = "张扬"
 APPROVER_KEY = "task_approver"
 
 
-def get_approver(team_id: int = 1) -> str:
+def _tid(team_id: int | None) -> int:
+    if team_id is not None:
+        return int(team_id)
+    return get_team()
+
+
+def get_approver(team_id: int | None = None) -> str:
+    team_id = _tid(team_id)
     with SessionLocal() as session:
         team = session.get(Team, team_id)
         if team is not None and (team.approver or "").strip():
@@ -48,7 +56,8 @@ def _find_task(session, task_id: int, team_id: int) -> Task | None:
     return task
 
 
-def pending_approval(task_id: int, team_id: int = 1) -> TaskApproval | None:
+def pending_approval(task_id: int, team_id: int | None = None) -> TaskApproval | None:
+    team_id = _tid(team_id)
     with SessionLocal() as session:
         return session.scalar(
             select(TaskApproval)
@@ -61,8 +70,9 @@ def pending_approval(task_id: int, team_id: int = 1) -> TaskApproval | None:
         )
 
 
-def submit_done(task_id: int, requester: str, team_id: int = 1) -> tuple[str, str]:
+def submit_done(task_id: int, requester: str, team_id: int | None = None) -> tuple[str, str]:
     """提交完成申请，返回（回复文本，需要@的审批人姓名）。"""
+    team_id = _tid(team_id)
     approver = get_approver(team_id)
     name = (requester or "").strip() or "未知成员"
     with SessionLocal() as session:
@@ -105,8 +115,9 @@ def submit_done(task_id: int, requester: str, team_id: int = 1) -> tuple[str, st
 
 
 def decide_done(
-    task_or_no: int, sender: str, approved: bool, team_id: int = 1
+    task_or_no: int, sender: str, approved: bool, team_id: int | None = None
 ) -> str:
+    team_id = _tid(team_id)
     approver = get_approver(team_id)
     if (sender or "").strip() != approver:
         return f"只有 {approver} 可以审核完成申请。"
@@ -139,5 +150,5 @@ def decide_done(
 
     from bot.service import complete_task
 
-    result = complete_task(task_id, team_id)
+    result = complete_task(task_id)
     return f"已确认完成：#{no} {title}（申请人：{requester}）\n{result}"
