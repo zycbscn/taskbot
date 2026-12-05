@@ -98,7 +98,10 @@ def main() -> int:
             match = approve_match or reject_match
             task_no = int(match.group(2))
             result["action"] = "approve" if approved else "reject"
-            result["reply"] = decide_done(task_no, sender, approved)
+            reply, notify_name = decide_done(task_no, sender, approved)
+            result["reply"] = reply
+            if notify_name:
+                result["at_names"] = [notify_name]
             Path(args.output).write_text(
                 json.dumps(result, ensure_ascii=False), encoding="utf-8"
             )

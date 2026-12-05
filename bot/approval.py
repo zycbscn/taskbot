@@ -116,15 +116,16 @@ def submit_done(task_id: int, requester: str, team_id: int | None = None) -> tup
 
 def decide_done(
     task_or_no: int, sender: str, approved: bool, team_id: int | None = None
-) -> str:
+) -> tuple[str, str]:
+    """审批完成申请，返回（回复文本, 需要真实@的申请人姓名）。"""
     team_id = _tid(team_id)
     approver = get_approver(team_id)
     if (sender or "").strip() != approver:
-        return f"只有 {approver} 可以审核完成申请。"
+        return f"只有 {approver} 可以审核完成申请。", ""
     with SessionLocal() as session:
         task = _find_task(session, task_or_no, team_id)
         if task is None:
-            return f"未找到任务 #{task_or_no}"
+            return f"未找到任务 #{task_or_no}", ""
         record = session.scalar(
             select(TaskApproval)
             .where(
@@ -135,7 +136,7 @@ def decide_done(
             .order_by(TaskApproval.id.desc())
         )
         if record is None:
-            return f"任务 #{_task_no(task)} 没有待审核的完成申请。"
+            return f"任务 #{_task_no(task)} 没有待审核的完成申请。", ""
         record.status = "approved" if approved else "rejected"
         record.decided_at = datetime.now()
         record.approver = approver
@@ -146,9 +147,9 @@ def decide_done(
         requester = record.requester
 
     if not approved:
-        return f"已拒绝 {requester} 的完成申请：#{no} {title}"
+        return f"已拒绝 {requester} 的完成申请：#{no} {title}", requester
 
     from bot.service import complete_task
 
     result = complete_task(task_id)
-    return f"已确认完成：#{no} {title}（申请人：{requester}）\n{result}"
+    return f"已确认完成：#{no} {title}（申请人：{requester}）\n{result}", requester
