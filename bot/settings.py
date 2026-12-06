@@ -116,7 +116,7 @@ def _validate_schedules(value: list, default: list) -> list:
         v = _validate_schedule_entry(entry)
         if v:
             cleaned.append(v)
-    return cleaned if cleaned else list(default)
+    return cleaned
 
 
 def _migrate_old_settings() -> None:
