@@ -148,13 +148,17 @@ def parse(text: str, today: date | None = None) -> Command:
         if lowered in {w.lower() for w in kw[action]}:
             return Command(action, raw=raw)
 
-    done = re.match(rf"^(?:{_alt(kw['done'])})\s*(.+)$", stripped, re.IGNORECASE)
+    done = re.match(
+        rf"^(?:{_alt(kw['done'])})\s*(.+)$", stripped, re.IGNORECASE | re.DOTALL
+    )
     if done:
         ids = _extract_task_ids(done.group(1))
         if ids:
             return Command("done", task_id=ids[0], task_ids=ids, raw=raw)
 
-    cancel = re.match(rf"^(?:{_alt(kw['cancel'])})\s*(.+)$", stripped, re.IGNORECASE)
+    cancel = re.match(
+        rf"^(?:{_alt(kw['cancel'])})\s*(.+)$", stripped, re.IGNORECASE | re.DOTALL
+    )
     if cancel:
         ids = _extract_task_ids(cancel.group(1))
         if ids:
