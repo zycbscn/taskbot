@@ -92,7 +92,7 @@ def submit_done(task_id: int, requester: str, team_id: int | None = None) -> tup
         )
         if existing is not None:
             return (
-                f"任务 #{_task_no(task)} 已有待审核申请（申请人：{existing.requester}），等待 {approver} 确认。",
+                f"{name} 已提交完成申请：#{_task_no(task)}（已有申请在审，申请人：{existing.requester}），等待 {approver} 确认。",
                 approver,
             )
         session.add(
@@ -109,7 +109,7 @@ def submit_done(task_id: int, requester: str, team_id: int | None = None) -> tup
         title = (task.title or "")[:40]
         no = _task_no(task)
     return (
-        f"已提交完成申请：#{no} {title}\n等待 {approver} 回复「同意 {no}」确认后生效。",
+        f"{name} 申请完成 #{no} {title}\n等待 {approver} 回复「同意 {no}」确认后生效。",
         approver,
     )
 
