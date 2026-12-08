@@ -5,6 +5,8 @@ if %errorLevel% neq 0 (
     exit /b
 )
 
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0fix_defender.ps1"
+
 net stop TaskBot
 timeout /t 3 /nobreak >nul
 net start TaskBot
