@@ -1003,19 +1003,24 @@ async function loadTasks() {
     html += `<tr${rowClass}>`;
     for (const c of cols) {
       let v = t[c];
+      let overdueCell = false;
       if (v === null || v === undefined || v === '') v = '—';
       if (c === 'status') {
         v = `<span class="badge b-${t.status}">${STATUS_LABEL[t.status]}</span>`;
       } else if (c === 'due_date' && t.due_date && t.status === 'pending') {
         const due = new Date(t.due_date + 'T00:00:00');
-        if (due < today) v = `<span class="overdue">${t.due_date} 已逾期</span>`;
+        if (due < today) {
+          overdueCell = true;
+          v = `${t.due_date} 已逾期`;
+        }
       }
       
       if (t.status === 'pending' && c !== 'id' && c !== 'task_code' && c !== 'created_at' && c !== 'updated_at' && c !== 'done_at' && c !== 'status' && c !== 'progress_count' && c !== 'progress_log') {
         const displayVal = (v === '—') ? '' : v;
-        html += `<td class="editable" onclick="editField(${t._id},'${c}',this)" data-task-id="${t._id}" data-field="${c}" title="点击编辑">${escapeHtml(displayVal)}</td>`;
+        const cellClass = overdueCell ? 'editable overdue' : 'editable';
+        html += `<td class="${cellClass}" onclick="editField(${t._id},'${c}',this)" data-task-id="${t._id}" data-field="${c}" title="点击编辑">${escapeHtml(displayVal)}</td>`;
       } else {
-        html += `<td>${v}</td>`;
+        html += `<td class="${overdueCell ? 'overdue' : ''}">${v}</td>`;
       }
     }
     html += '<td>';
