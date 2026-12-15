@@ -152,4 +152,4 @@ def decide_done(
     from bot.service import complete_task
 
     result = complete_task(task_id)
-    return f"已确认完成：#{no} {title}（申请人：{requester}）\n{result}", requester
+    return f"已确认完成：#{no} {title}\n{result}", requester
