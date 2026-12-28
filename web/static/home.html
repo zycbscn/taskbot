@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>任务管理系统</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: linear-gradient(135deg, #101828 0%, #1d2939 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #fff; }
+.wrap { text-align: center; }
+.wrap h1 { font-size: 32px; margin-bottom: 8px; }
+.wrap .sub { color: #98a2b3; font-size: 14px; margin-bottom: 40px; }
+.cards { display: flex; gap: 24px; }
+.card { width: 300px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 36px 32px; text-decoration: none; color: #fff; transition: all 0.25s; }
+.card:hover { background: rgba(255,255,255,0.12); border-color: #2563eb; transform: translateY(-4px); }
+.card .icon { font-size: 44px; margin-bottom: 16px; }
+.card h2 { font-size: 20px; margin-bottom: 8px; }
+.card p { font-size: 13px; color: #98a2b3; line-height: 1.6; }
+.foot { margin-top: 48px; color: #475467; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>任务管理系统</h1>
+  <div class="sub">多类别任务管理 · 团队协同 · 企微通知</div>
+  <div class="cards">
+    <a class="card" href="index.html">
+      <div class="icon">&#128203;</div>
+      <h2>日常任务管理</h2>
+      <p>一次性任务：创建、推进、完成闭环<br>指令交互 · 审批确认 · 定时通报</p>
+    </a>
+    <a class="card" href="recurring.html">
+      <div class="icon">&#128260;</div>
+      <h2>周期工作管理</h2>
+      <p>固定工作设置 · 明细表（责任人分 sheet）<br>记录反馈 · 自动记录时间 · 闭环管理</p>
+    </a>
+  </div>
+  <div class="foot">任务机器人管理后台</div>
+</div>
+</body>
+</html>

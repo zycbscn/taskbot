@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周期工作管理</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: #f5f7fa; color: #1d2939; }
+.nav { background: #101828; color: #fff; padding: 14px 24px; display: flex; align-items: center; gap: 20px; }
+.nav h1 { font-size: 18px; margin-right: 8px; }
+.nav a { color: #cbd5e1; text-decoration: none; font-size: 14px; padding: 6px 14px; border-radius: 6px; }
+.nav a:hover { background: #1d2939; color: #fff; }
+.nav a.active { background: #2563eb; color: #fff; }
+.container { max-width: 1240px; margin: 0 auto; padding: 20px; }
+.card { background: #fff; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; background: #2563eb; color: #fff; }
+.btn:hover { background: #1d4ed8; }
+.btn.plain { background: #fff; color: #2563eb; border: 1px solid #93c5fd; }
+.btn.danger { background: #dc2626; }
+.btn.small { padding: 4px 10px; font-size: 12px; }
+.muted { color: #98a2b3; font-size: 12px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #e4e7ec; }
+th { background: #f9fafb; font-weight: 600; color: #475467; white-space: nowrap; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 12px; white-space: nowrap; }
+.b-yes { background: #d1fadf; color: #067647; }
+.b-no { background: #fef0c7; color: #b54708; }
+.dialog { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 100; }
+.dialog.show { display: flex; }
+.dlg-body { background: #fff; border-radius: 10px; padding: 24px; width: 640px; max-height: 85vh; overflow-y: auto; }
+.dlg-body h2 { font-size: 17px; margin-bottom: 16px; }
+.dlg-body .form-row { margin-bottom: 12px; }
+.dlg-body label { display: block; font-size: 13px; color: #475467; margin-bottom: 4px; }
+.dlg-body input[type=text], .dlg-body select, .dlg-body textarea { width: 100%; padding: 8px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 14px; }
+.dlg-body textarea { height: 70px; resize: vertical; }
+.dlg-body .footer { margin-top: 16px; display: flex; gap: 10px; justify-content: flex-end; }
+.freq-opt { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.freq-opt button { padding: 4px 10px; font-size: 12px; border: 1px solid #d0d5dd; border-radius: 6px; background: #fff; cursor: pointer; }
+.freq-opt button:hover { border-color: #2563eb; color: #2563eb; }
+.toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #101828; color: #fff; padding: 10px 24px; border-radius: 8px; font-size: 14px; display: none; z-index: 200; }
+.filter { padding: 6px 10px; border: 1px solid #d0d5dd; border-radius: 6px; font-size: 13px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.tabs button { padding: 6px 16px; border: 1px solid #d0d5dd; background: #fff; border-radius: 20px; font-size: 13px; cursor: pointer; }
+.tabs button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+.records { max-width: 320px; white-space: pre-line; font-size: 12px; color: #475467; }
+.wid { font-family: Consolas, monospace; color: #2563eb; }
+</style>
+</head>
+<body>
+<div class="nav">
+  <h1>周期工作管理</h1>
+  <a href="home.html">首页</a>
+  <a href="index.html">日常任务</a>
+  <a class="active" href="recurring.html">周期工作</a>
+  <a href="#" onclick="refreshAll();return false;">刷新</a>
+</div>
+<div class="container">
+
+  <div class="card">
+    <div class="toolbar">
+      <strong>固定工作设置</strong>
+      <button class="btn" onclick="openCreate()">新增固定工作</button>
+      <select class="filter" id="f-assignee" onchange="renderWorks()"><option value="">全部责任人</option></select>
+      <span class="muted">设置后自动在明细表生成对应责任人 sheet，工作ID由系统生成（年月日时分）</span>
+    </div>
+    <table id="work-table">
+      <thead><tr><th>序号</th><th>工作ID</th><th>责任人</th><th>工作项</th><th>工作内容</th><th>执行频次</th><th>是否闭环</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <strong>明细表</strong>
+      <button class="btn plain" onclick="downloadWorkbook()">下载 Excel 明细表</button>
+      <span class="muted" id="wb-sheets">—</span>
+    </div>
+    <div class="tabs" id="sheet-tabs"></div>
+    <table id="detail-table">
+      <thead><tr><th>序号</th><th>工作ID</th><th>责任人</th><th>工作项</th><th>工作内容</th><th>执行频次</th><th>执行记录</th><th>记录时间</th><th>是否闭环</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="dialog" id="dlg-work">
+  <div class="dlg-body">
+    <h2 id="dlg-title">新增固定工作</h2>
+    <div class="form-row"><label>责任人 *</label><input type="text" id="w-assignee" placeholder="如：刘炜"></div>
+    <div class="form-row"><label>工作项 *</label><input type="text" id="w-item" placeholder="如：OLT日巡检"></div>
+    <div class="form-row"><label>工作内容</label><textarea id="w-content" placeholder="具体工作内容描述"></textarea></div>
+    <div class="form-row"><label>执行频次 *</label>
+      <div class="freq-opt">
+        <button type="button" onclick="setFreq('每日一次')">每日一次</button>
+        <button type="button" onclick="setFreq('每周一次')">每周一次</button>
+        <button type="button" onclick="setFreq('每月一次')">每月一次</button>
+      </div>
+      <input type="text" id="w-freq" placeholder="如：每日一次 / 每周一、四 / 每月1号、15号">
+    </div>
+    <div class="footer">
+      <button class="btn plain" onclick="closeDialog('dlg-work')">取消</button>
+      <button class="btn" onclick="saveWork()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog" id="dlg-log">
+  <div class="dlg-body">
+    <h2 id="l-title">记录反馈</h2>
+    <div class="form-row"><label>工作信息</label><div id="l-info" class="muted" style="background:#f9fafb;padding:10px;border-radius:6px;line-height:1.7"></div></div>
+    <div class="form-row"><label>执行记录内容 *</label><textarea id="l-content" placeholder="本次执行情况、结果或数据"></textarea></div>
+    <div class="footer">
+      <button class="btn plain" onclick="closeDialog('dlg-log')">取消</button>
+      <button class="btn" onclick="saveLog()">提交记录</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let WORKS = [], EDIT_ID = null, LOG_ID = null, ACTIVE_SHEET = '';
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) {
+    const t = await r.text();
+    let msg = t;
+    try { msg = (JSON.parse(t)).detail || t; } catch (e) {}
+    throw new Error(String(msg).slice(0, 120));
+  }
+  return r.status === 204 ? null : r.json();
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function openDialog(id) { document.getElementById(id).classList.add('show'); }
+function closeDialog(id) { document.getElementById(id).classList.remove('show'); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+async function refreshAll() {
+  const d = await api('/api/recurring/works');
+  WORKS = d.items || [];
+  renderWorks();
+  renderDetail();
+  loadSheets();
+}
+
+function assignees() { return Array.from(new Set(WORKS.map(w => w.assignee))).sort(); }
+
+function renderWorks() {
+  const fa = document.getElementById('f-assignee').value;
+  const sel = document.getElementById('f-assignee');
+  const cur = fa;
+  sel.innerHTML = '<option value="">全部责任人</option>' + assignees().map(a => `<option value="${esc(a)}" ${a===cur?'selected':''}>${esc(a)}</option>`).join('');
+  const rows = WORKS.map((w, i) => (cur && w.assignee !== cur) ? null : w).filter(Boolean);
+  document.querySelector('#work-table tbody').innerHTML = rows.map((w, i) => `<tr>
+      <td>${i + 1}</td>
+      <td class="wid">${w.work_id}</td>
+      <td>${esc(w.assignee)}</td>
+      <td>${esc(w.work_item)}</td>
+      <td class="muted" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(w.work_content)}">${esc(w.work_content) || '—'}</td>
+      <td>${esc(w.frequency)}</td>
+      <td><span class="badge ${w.closed ? 'b-yes' : 'b-no'}">${w.closed ? '是' : '否'}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn small" onclick="openLog(${w.id})">记录反馈</button>
+        <button class="btn plain small" onclick="openEdit(${w.id})">编辑</button>
+        <button class="btn danger small" onclick="delWork(${w.id})">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="8" class="muted" style="text-align:center;padding:20px">暂无固定工作，点击「新增固定工作」录入</td></tr>';
+}
+
+function renderDetail() {
+  const tabs = document.getElementById('sheet-tabs');
+  const names = assignees();
+  tabs.innerHTML = names.map(a => `<button class="${a===ACTIVE_SHEET?'active':''}" onclick="switchSheet('${esc(a)}')">${esc(a)}</button>`).join('');
+  const items = WORKS.filter(w => !ACTIVE_SHEET || w.assignee === ACTIVE_SHEET);
+  document.querySelector('#detail-table tbody').innerHTML = items.map((w, i) => `<tr>
+      <td>${i + 1}</td>
+      <td class="wid">${w.work_id}</td>
+      <td>${esc(w.assignee)}</td>
+      <td>${esc(w.work_item)}</td>
+      <td class="muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(w.work_content) || '—'}</td>
+      <td>${esc(w.frequency)}</td>
+      <td class="records">${w.records.length ? w.records.map(r => `${esc(r.content)}（${r.recorded_at}）`).join('\n') : '—'}</td>
+      <td class="muted" style="white-space:pre-line">${w.records.length ? w.records.map(r => r.recorded_at).join('\n') : '—'}</td>
+      <td><span class="badge ${w.closed ? 'b-yes' : 'b-no'}">${w.closed ? '是' : '否'}</span></td>
+    </tr>`).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;padding:20px">暂无数据</td></tr>';
+}
+
+function switchSheet(name) { ACTIVE_SHEET = name; renderDetail(); renderWorks(); }
+
+async function loadSheets() {
+  const d = await api('/api/recurring/workbook/sheets');
+  document.getElementById('wb-sheets').textContent = '明细表 sheet：' + (d.sheets || []).join('、');
+}
+
+// ---- 设置模块 ----
+
+function setFreq(v) { document.getElementById('w-freq').value = v; }
+
+function openCreate() {
+  EDIT_ID = null;
+  document.getElementById('dlg-title').textContent = '新增固定工作';
+  ['w-assignee','w-item','w-content','w-freq'].forEach(id => document.getElementById(id).value = '');
+  openDialog('dlg-work');
+}
+
+function openEdit(id) {
+  const w = WORKS.find(x => x.id === id);
+  if (!w) return;
+  EDIT_ID = id;
+  document.getElementById('dlg-title').textContent = '编辑固定工作 ' + w.work_id;
+  document.getElementById('w-assignee').value = w.assignee;
+  document.getElementById('w-item').value = w.work_item;
+  document.getElementById('w-content').value = w.work_content || '';
+  document.getElementById('w-freq').value = w.frequency || '';
+  openDialog('dlg-work');
+}
+
+async function saveWork() {
+  const body = {
+    assignee: document.getElementById('w-assignee').value.trim(),
+    work_item: document.getElementById('w-item').value.trim(),
+    work_content: document.getElementById('w-content').value.trim(),
+    frequency: document.getElementById('w-freq').value.trim(),
+  };
+  try {
+    if (EDIT_ID) {
+      await api('/api/recurring/works/' + EDIT_ID, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } else {
+      const created = await api('/api/recurring/works', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      toast('已保存，工作ID：' + created.work_id);
+    }
+    closeDialog('dlg-work');
+    refreshAll();
+  } catch (e) {
+    toast('保存失败：' + e.message);
+  }
+}
+
+async function delWork(id) {
+  const w = WORKS.find(x => x.id === id);
+  if (!confirm(`删除「${w.assignee} - ${w.work_item}」及其全部执行记录？`)) return;
+  try {
+    await api('/api/recurring/works/' + id, { method: 'DELETE' });
+    toast('已删除');
+    refreshAll();
+  } catch (e) {
+    toast('删除失败：' + e.message);
+  }
+}
+
+// ---- 记录反馈 ----
+
+function openLog(id) {
+  const w = WORKS.find(x => x.id === id);
+  if (!w) return;
+  LOG_ID = id;
+  document.getElementById('l-title').textContent = '记录反馈：' + w.work_item;
+  document.getElementById('l-info').innerHTML = `工作ID：${w.work_id}<br>责任人：${esc(w.assignee)}<br>工作内容：${esc(w.work_content) || '—'}<br>执行频次：${esc(w.frequency)}<br>已记录 ${w.records.length} 次`;
+  document.getElementById('l-content').value = '';
+  openDialog('dlg-log');
+}
+
+async function saveLog() {
+  const content = document.getElementById('l-content').value.trim();
+  if (!content) { toast('执行记录内容必填'); return; }
+  try {
+    await api(`/api/recurring/works/${LOG_ID}/log`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content }) });
+    closeDialog('dlg-log');
+    toast('记录已提交，记录时间自动生成');
+    refreshAll();
+  } catch (e) {
+    toast('提交失败：' + e.message);
+  }
+}
+
+// ---- 明细表下载 ----
+
+function downloadWorkbook() { window.open('/api/recurring/workbook', '_blank'); }
+
+refreshAll();
+</script>
+</body>
+</html>

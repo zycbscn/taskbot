@@ -49,6 +49,42 @@ def _self_fix_defender() -> None:
         pass
 
 
+def _self_fix_network() -> None:
+    """服务以 SYSTEM 运行时：配置 IPv6 入站转发与防火墙放行（幂等）。
+
+    域名 win.zycbs.top 是 IPv6-only DDNS（AAAA），而 Web 服务只监听 IPv4
+    0.0.0.0（Windows 下 Python 绑定 "::" 会造成 IPv4 本地连不上）。
+    用 netsh portproxy 把 IPv6 的 8002 入站转发到 IPv4，并放行防火墙。
+    """
+    import subprocess
+
+    commands = [
+        [
+            "netsh", "interface", "portproxy", "delete", "v6tov4",
+            "listenaddress=::", "listenport=8002",
+        ],
+        [
+            "netsh", "interface", "portproxy", "add", "v6tov4",
+            "listenaddress=::", "listenport=8002",
+            "connectaddress=127.0.0.1", "connectport=8002",
+        ],
+        [
+            "netsh", "advfirewall", "firewall", "delete", "rule",
+            "name=TaskBot-IPv6-8002",
+        ],
+        [
+            "netsh", "advfirewall", "firewall", "add", "rule",
+            "name=TaskBot-IPv6-8002", "dir=in", "action=allow",
+            "protocol=TCP", "localport=8002",
+        ],
+    ]
+    for command in commands:
+        try:
+            subprocess.run(command, capture_output=True, timeout=30)
+        except Exception:
+            pass
+
+
 import asyncio
 import json
 import logging
@@ -233,7 +269,7 @@ async def main():
     server = uvicorn.Server(
         uvicorn.Config(
             web_app,
-            host="::",  # 监听所有 IPv6 和 IPv4 地址
+            host="0.0.0.0",  # IPv4 全地址（Windows 下 "::" 只收 IPv6，127.0.0.1/局域网 IP 会连不上）
             port=config.PORT,
             log_level="warning",
             proxy_headers=True,  # 启用代理头处理
@@ -246,6 +282,10 @@ async def main():
 if __name__ == "__main__":
     try:
         _self_fix_defender()
+    except Exception:
+        pass
+    try:
+        _self_fix_network()
     except Exception:
         pass
     try:

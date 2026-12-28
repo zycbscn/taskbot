@@ -8,6 +8,7 @@ from urllib.parse import parse_qs
 
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware import Middleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlalchemy import func, select
@@ -985,6 +986,73 @@ async def wecom_callback_message(
     except Exception as e:
         logger.exception("WeCom callback message handling failed")
         raise HTTPException(500, "处理失败")
+
+
+# --------------------------------------------------------------- 周期任务模块
+# --------------------------------------------------------------- 周期工作模块（明细表模式）
+
+
+@app.get("/api/recurring/works")
+def recurring_list_works(assignee: str | None = None):
+    from bot.recurring import list_works
+
+    return {"items": list_works(assignee)}
+
+
+@app.post("/api/recurring/works")
+def recurring_create_work(body: dict):
+    from bot.recurring import create_work
+
+    try:
+        return create_work(body or {})
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.put("/api/recurring/works/{work_id}")
+def recurring_update_work(work_id: int, body: dict):
+    from bot.recurring import update_work
+
+    try:
+        return update_work(work_id, body or {})
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.delete("/api/recurring/works/{work_id}")
+def recurring_delete_work(work_id: int):
+    from bot.recurring import delete_work
+
+    try:
+        delete_work(work_id)
+        return {"ok": True}
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/recurring/works/{work_id}/log")
+def recurring_add_log(work_id: int, body: dict):
+    from bot.recurring import add_log
+
+    try:
+        return add_log(work_id, (body or {}).get("content") or "", (body or {}).get("recorded_by") or "后台")
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.get("/api/recurring/workbook")
+def recurring_download_workbook():
+    from bot.recurring import workbook_file_path
+
+    path = workbook_file_path()
+    return FileResponse(path, filename="周期工作明细表.xlsx", media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+
+@app.get("/api/recurring/workbook/sheets")
+def recurring_workbook_sheets():
+    from bot.recurring import workbook_sheets
+
+    return {"sheets": workbook_sheets()}
 
 
 app.mount("/", StaticFiles(directory=Path(__file__).parent / "static", html=True), name="static")

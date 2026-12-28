@@ -112,7 +112,33 @@ def _build_all_jobs() -> int:
             team_id,
         )
         count += 1
+    _build_recurring_jobs()
     return count
+
+
+def _build_recurring_jobs() -> None:
+    """周期工作模块（明细表模式）的独立 job：明细表每日凌晨自愈重建。
+
+    记录反馈与设置变更均即时重建明细表，此 job 仅作为兜底
+    （如文件被误删/手动修改后自动恢复），不影响团队推送 job。
+    """
+
+    def _rebuild_guarded() -> None:
+        try:
+            from bot.recurring import rebuild_workbook
+
+            rebuild_workbook()
+        except Exception:
+            logger.exception("recurring workbook rebuild failed")
+
+    scheduler.add_job(
+        _rebuild_guarded,
+        "cron",
+        hour=3,
+        minute=30,
+        id="recurring:workbook_rebuild",
+        replace_existing=True,
+    )
 
 
 def start_scheduler() -> None:
